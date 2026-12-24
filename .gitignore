@@ -20,10 +20,13 @@ models/
 validation_artifacts/
 
 # Generated visualization artifacts
-visualization_artifacts/
+visualization_artifacts/*
 !visualization_artifacts/episode_00003/
 visualization_artifacts/episode_00003/*
-!visualization_artifacts/episode_00003/camera_and_world_vector.gif
+!visualization_artifacts/episode_00003/google_robot_onnx.gif
 
 # Local architecture presentation
 architecture.pptx
+
+# Staged Hugging Face Hub release
+release/hf_staging/

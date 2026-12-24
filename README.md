@@ -1,147 +1,144 @@
 # RT-1 ONNX
 
-> **이 프로젝트는 2026 오픈소스 개발자대회 참가번호 330으로 진행 중인 프로젝트입니다.**
+An open-source project that converts Google's official TensorFlow RT-1 policy
+into a portable ONNX inference pipeline and verifies output equivalence on real
+RT-1 robot episodes. The goal is to make RT-1 easier to reproduce, inspect, and
+extend across different hardware and runtime environments.
 
-Google의 공식 TensorFlow RT-1을 범용 ONNX 추론 파이프라인으로 전환하고
-실제 로봇 episode에서 출력 동등성을 검증하여, 다양한 하드웨어와 실행
-환경에서 RT-1을 쉽게 재현하고 확장할 수 있도록 한 오픈소스 프로젝트입니다.
+## Demo
 
-## DEMO
+The following demo replays Episode 3, `move coke can near water bottle`, on the
+[MuJoCo Menagerie Google robot](https://github.com/google-deepmind/mujoco_menagerie/tree/main/google_robot).
+From left to right: the recorded camera images, the recorded robot motion, and
+the motion produced by the ONNX RT-1 actions.
 
-Episode 3의 `move coke can near water bottle` 지시문에 대한 실제 카메라
-관측과 ONNX RT-1 action의 MuJoCo 시각화입니다.
+![Episode 3 camera images, recorded motion, and ONNX RT-1 motion on the Google robot](visualization_artifacts/episode_00003/google_robot_onnx.gif)
 
-![Episode 3 camera observation and ONNX RT-1 MuJoCo action](visualization_artifacts/episode_00003/camera_and_world_vector.gif)
+This is a kinematic replay without objects or contacts. The policy sees the
+recorded images, not the result of its own actions.
 
-## 추론 파이프라인
+## Inference pipeline
 
-자연어 지시문과 카메라 관측을 네 개의 ONNX 모델에 연결해 11개의
-로봇 action을 출력합니다. 자연어 명령과 카메라 영상이 로봇의 움직임으로
-바뀌는 자세한 과정은 [추론 파이프라인 상세 문서](docs/pipeline.md)를
-참고하세요.
+The pipeline connects a natural-language instruction and camera observations to
+four ONNX models and produces 11 robot action values. See the
+[inference pipeline documentation](docs/pipeline.md) for the complete data flow.
 
 ![RT-1 ONNX inference architecture](assets/rt1_onnx_architecture.svg)
 
+## Current status
 
-## 개발 단계
+- Reproduced the official TensorFlow RT-1 environment on WSL2 Ubuntu 22.04
+- Converted the official `rt1main` checkpoint into modular ONNX models
+- Added ONNX USE Large `/5` for instruction-based, ONNX-only inference
+- Implemented image preprocessing, six-frame history, Transformer input and
+  attention-mask construction, and action decoding in NumPy/Python
+- Compared intermediate TensorFlow and ONNX outputs module by module
+- Verified end-to-end action equivalence on a complete Fractal episode
+- Added a CLI for selecting an episode and entering a custom instruction
+- Saved per-frame action tokens and continuous actions as JSON
+- Added a MuJoCo-based visualization of camera observations and ONNX actions
+- Published conversion, validation, download, and visualization tools
 
-### 1차 완성 범위
+## Roadmap
 
-현재 저장소에는 다음 기능과 검증 결과가 구현되어 있습니다.
+1. Use inverse kinematics to convert RT-1 end-effector actions into joint values
+   for a virtual 6-DOF robot arm.
+2. Evaluate OpenVINO for faster RT-1 ONNX inference on edge hardware.
 
-- WSL2 Ubuntu 22.04 기반 공식 TensorFlow RT-1 실행환경 구축
-- 공식 `rt1main` 체크포인트를 사용한 모듈식 ONNX 변환
-- ONNX USE Large `/5`를 연결한 자연어 instruction 기반 ONNX-only 추론
-- NumPy/Python 기반 이미지 전처리, 6프레임 history, Transformer 입력 구성,
-  attention mask 및 action 복원
-- 공식 TensorFlow와 ONNX의 모듈별 중간 출력 비교
-- 실제 Fractal episode 전체에 대한 end-to-end action 동등성 검증
-- 사용자가 episode와 자연어 지시문을 지정하는 ONNX 추론 CLI
-- episode별 action token과 연속 action JSON 저장
-- 카메라 관측과 ONNX action을 비교하는 MuJoCo 기반 시각화
-- 변환기, 검증기, 데이터 다운로더 및 시각화 도구 공개
+## Equivalence result
 
-### 2차 개발 계획
-
-다음 항목은 아직 구현하지 않은 2차 개발 계획입니다.
-
-1. RT-1의 end-effector 출력을 사용하여 가상 로봇 팔의 inverse
-   kinematics(IK)와 관절값을 계산합니다.
-2. RT-1 ONNX의 추론 속도를 높이고 엣지 환경으로 확장하기 위해 OpenVINO를
-   적용합니다.
-
-## 핵심 검증 결과
-
-`close middle drawer` 지시문을 포함한 Fractal episode 1의 전체 66프레임을
-공식 TensorFlow RT-1과 변환된 ONNX 파이프라인으로 각각 추론했습니다.
+The complete 66-frame Fractal Episode 1 with the instruction
+`close middle drawer` was evaluated with both the official TensorFlow RT-1
+policy and the converted ONNX pipeline.
 
 ```text
-비교한 프레임: 66
-action token 불일치 프레임: 0
-연속 action 불일치: 0
-최대 절대 action 오차: 2.38e-07
-결과: 일치
+Frames compared: 66
+Token mismatch frames: 0
+Continuous-action mismatches: 0
+Maximum absolute action error: 2.38e-07
+Result: Match
 ```
 
-이 결과는 기록된 실제 RT-1 관측 데이터에 대해 ONNX 정책 네트워크가 공식
-TensorFlow 기준 구현과 사실상 동일한 행동을 출력했음을 의미합니다. 실제
-로봇에서의 물리적 안전성이나 작업 성공률을 인증하는 결과는 아닙니다.
+This demonstrates that the ONNX policy produces effectively identical actions
+to the official TensorFlow reference for the recorded episode. It does not
+certify physical robot safety or task success.
 
-## 환경 설정
+## Verify it yourself
 
-검증 환경, WSL2 구성, Python 가상환경 및 의존성 설치 방법은
-[환경 설정 문서](docs/setup.md)를 참고하세요.
+Once the policy models and Episode 1 test data are published on the Hugging
+Face Hub, the following steps download and verify them without TensorFlow.
+Until then, generate the models locally as described in
+[ONNX conversion](docs/onnx_conversion.md) and run only the last two commands.
 
-## 모델과 데이터 다운로드
+```bash
+pip install -r requirements-inference.txt
+python scripts/download_use_model.py
+python scripts/download_rt1_onnx.py
+python scripts/checksums.py verify
+pytest
+```
 
-USE Large `/5` 모델과 필요한 Fractal episode를 받는 방법은
-[다운로드 문서](docs/downloads.md)를 참고하세요.
+Every downloaded file is checked against [`release/SHA256SUMS`](release/SHA256SUMS).
+`pytest` runs all 66 frames through the ONNX pipeline and compares the action
+tokens and continuous actions with the official TensorFlow output in
+[`tests/fixtures/episode_00001_tensorflow.json`](tests/fixtures/episode_00001_tensorflow.json).
+The same checks run in [GitHub Actions](.github/workflows/ci.yml).
 
-## ONNX 변환·추론·검증
+## Documentation
 
-공식 `rt1main` 체크포인트를 ONNX로 변환하고 자연어 지시문으로 episode를
-추론하는 방법은 [ONNX 변환 및 추론 문서](docs/onnx_conversion.md)를,
-단계별 출력과 전체 episode의 동등성 검증 결과는
-[검증 문서](docs/validation.md)를 참고하세요.
+- [Environment setup](docs/setup.md)
+- [Model and dataset downloads](docs/downloads.md)
+- [ONNX conversion and inference](docs/onnx_conversion.md)
+- [Inference pipeline](docs/pipeline.md)
+- [TensorFlow-ONNX validation](docs/validation.md)
+- [MuJoCo visualization](docs/mujoco.md)
+- [Detailed comparison commands](comparison/README.md)
 
-## MuJoCo 시각화
-
-RT-1이 출력한 end-effector action을 MuJoCo에서 도식적으로 시각화하고,
-카메라 관측과 나란히 비교할 수 있습니다. 실행 방법과 GIF 생성 과정은
-[MuJoCo 시각화 문서](docs/mujoco.md)를 참고하세요.
-
-## 저장소 구조
+## Repository layout
 
 ```text
 rt-1-onnx/
-|-- assets/                   # README와 문서에서 사용하는 이미지
-|-- comparison/               # TensorFlow-ONNX 출력 비교 도구와 검증 안내
-|-- data/                     # 다운로드한 Fractal episode (Git 제외)
-|-- docs/                     # 설치, 다운로드, 변환, 파이프라인 및 시각화 문서
-|   |-- setup.md
-|   |-- downloads.md
-|   |-- onnx_conversion.md
-|   |-- pipeline.md
-|   |-- validation.md
-|   `-- mujoco.md
-|-- models/                   # USE 및 생성된 ONNX 모델 (Git 제외)
-|-- official/                 # 공식 TensorFlow RT-1 실행 코드와 검증기
-|-- onnx/                     # ONNX 변환기, 추론 파이프라인 및 검증기
-|-- scripts/                  # USE 모델과 Fractal episode 다운로드 도구
-|-- validation_artifacts/     # 중간 tensor와 검증 JSON (Git 제외)
-|-- visualization/            # 카메라 및 MuJoCo 시각화 도구
-|-- visualization_artifacts/  # 생성된 GIF (일부 데모를 제외하고 Git 제외)
-|-- CONTRIBUTING.md           # 기여 방법
-|-- LICENSE.md                # Apache License 2.0
-|-- SECURITY.md               # 보안 취약점 제보 정책
-|-- THIRD_PARTY_NOTICES.md     # 외부 코드, 모델 및 데이터 고지
-`-- requirements.txt          # 검증에 사용한 Python 의존성
+|-- assets/                   # Images used by the README and documentation
+|-- comparison/               # TensorFlow-ONNX comparison tools
+|-- data/                     # Downloaded Fractal episodes (ignored by Git)
+|-- docs/                     # Setup, conversion, pipeline, and visualization docs
+|-- models/                   # USE and generated ONNX models (ignored by Git)
+|-- official/                 # Official TensorFlow RT-1 sources and validators
+|-- onnx/                     # ONNX converters, pipeline, and validators
+|-- scripts/                  # Model and episode download tools
+|-- validation_artifacts/     # Intermediate tensors and JSON results
+|-- visualization/            # Camera and MuJoCo visualization tools
+|-- visualization_artifacts/  # Generated GIFs; only selected demos are tracked
+|-- CONTRIBUTING.md
+|-- LICENSE.md
+|-- SECURITY.md
+|-- THIRD_PARTY_NOTICES.md
+`-- requirements.txt
 ```
 
-## 프로젝트 범위와 안전 고지
+## Scope and safety
 
-- 물리적 로봇에서 사용하기 전에는 별도의 안전 제어, workspace 제한,
-  충돌 방지, 비상 정지 및 작업별 검증이 필요합니다.
-- MuJoCo 결과는 action을 설명하기 위한 도식적 시각화이며 실제 로봇 동작의
-  물리 시뮬레이션이 아닙니다.
-- 이 저장소는 Google의 공식 제품 또는 공식 ONNX 포팅이 아닙니다.
+- Real-robot deployment requires independent safety controls, workspace limits,
+  collision prevention, emergency-stop systems, and task-specific validation.
+- The MuJoCo output is a kinematic replay on the Google robot model, not a
+  physical simulation of the task.
+- This repository is not an official Google product or official ONNX port.
 
-보안 취약점 제보 방법과 로봇 안전 관련 고지는
-[`SECURITY.md`](SECURITY.md)를 참고하세요.
+See [SECURITY.md](SECURITY.md) for vulnerability reporting and robot-safety
+guidance.
 
-## 관련 자료
+## Related material
 
-- [RT-1 논문 리뷰 및 구조 분석](https://johyeongseob.tistory.com/109) — 프로젝트
-  작성자의 논문 해설
+- [RT-1 paper review and architecture notes (Korean)](https://johyeongseob.tistory.com/109)
 
-## 출처
+## References
 
-- [RT-1 논문](https://arxiv.org/abs/2212.06817)
+- [RT-1 paper](https://arxiv.org/abs/2212.06817)
 - [google-research/robotics_transformer](https://github.com/google-research/robotics_transformer)
 - [google-research/tensor2robot](https://github.com/google-research/tensor2robot)
-- [Universal Sentence Encoder Large `/5` 원본](https://tfhub.dev/google/universal-sentence-encoder-large/5)
-- [Universal Sentence Encoder Large `/5` ONNX 변환본](https://huggingface.co/SamLowe/universal-sentence-encoder-large-5-onnx)
-- [Fractal RT-1 데이터셋](https://www.tensorflow.org/datasets/catalog/fractal20220817_data)
+- [Universal Sentence Encoder Large `/5`](https://tfhub.dev/google/universal-sentence-encoder-large/5)
+- [ONNX conversion of USE Large `/5`](https://huggingface.co/SamLowe/universal-sentence-encoder-large-5-onnx)
+- [Fractal RT-1 dataset](https://www.tensorflow.org/datasets/catalog/fractal20220817_data)
 - [ONNX](https://onnx.ai/)
 - [tf2onnx](https://github.com/onnx/tensorflow-onnx)
 - [ONNX Runtime](https://onnxruntime.ai/)
@@ -150,12 +147,11 @@ rt-1-onnx/
 
 ## License
 
-이 프로젝트에서 자체적으로 작성한 코드는 Apache License 2.0으로
-배포됩니다. 자세한 내용은 [LICENSE.md](LICENSE.md)를 확인하세요.
+Original code written for this project is released under the Apache License 2.0.
+See [LICENSE.md](LICENSE.md).
 
-외부 코드, 모델, 체크포인트 및 데이터셋에는 각각의 원 배포 조건이
-적용됩니다. 자세한 출처와 고지사항은
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)를 확인하세요.
-
-`official/` 아래의 Google 원본 코드에는 각 디렉터리에 포함된 기존
-라이선스와 저작권 고지가 적용됩니다.
+External code, models, checkpoints, and datasets remain subject to their
+original distribution terms. See
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution and license
+details. Google source code under `official/` retains the original copyright and
+license notices included in its respective directories.

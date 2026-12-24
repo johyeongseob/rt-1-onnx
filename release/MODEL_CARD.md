@@ -1,0 +1,116 @@
+---
+license: apache-2.0
+library_name: onnx
+pipeline_tag: robotics
+tags:
+  - robotics
+  - rt-1
+  - onnx
+  - onnxruntime
+  - vision-language-action
+datasets:
+  - fractal20220817_data
+---
+
+# RT-1 ONNX
+
+ONNX conversion of Google's official TensorFlow RT-1 (`rt1main` checkpoint),
+split into three policy modules and verified against the official TensorFlow
+policy on a real Fractal RT-1 episode.
+
+- Source code, conversion scripts, and documentation:
+  <https://github.com/johyeongseob/rt-1-onnx>
+- Paper: [RT-1: Robotics Transformer for Real-World Control at Scale](https://arxiv.org/abs/2212.06817)
+- Upstream implementation:
+  [google-research/robotics_transformer](https://github.com/google-research/robotics_transformer)
+
+This is an independent community conversion. It is not an official Google
+product and is not endorsed by Google.
+
+## Files
+
+| File | Purpose | Inputs | Output |
+| --- | --- | --- | --- |
+| `film_efficientnet.onnx` | Language-conditioned image features | `image` `[N, 300, 300, 3]` float32, `context` `[N, 512]` float32 | `features` `[N, 9, 9, 512]` |
+| `token_learner.onnx` | Eight image tokens per frame | `features` `[N, 9, 9, 512]` | `tokens` `[N, 8, 512]` |
+| `transformer.onnx` | Action logits for a six-frame history | `sequence` `[B, 114, 512]`, `attention_mask` `[114, 114]` | `logits` `[B, 114, 256]` |
+| `test_data/episode_00001/` | 66 RGB frames, metadata, and official TensorFlow actions for Fractal Episode 1 | | |
+| `SHA256SUMS` | SHA-256 checksums for every file above | | |
+
+Instructions are encoded with Universal Sentence Encoder Large `/5`. Its ONNX
+conversion is not re-hosted here; download it from
+[SamLowe/universal-sentence-encoder-large-5-onnx](https://huggingface.co/SamLowe/universal-sentence-encoder-large-5-onnx)
+(SHA-256 `d267b0955793f866593e49ba58474fb57f5314cf757ec0945127c521c569b22f`).
+
+Image preprocessing, the six-frame rolling history, the Transformer attention
+mask, and action decoding are implemented in NumPy in the GitHub repository
+(`onnx/rt1_pipeline.py`). The models are not usable on their own without that
+glue code.
+
+## Quick start
+
+```bash
+git clone https://github.com/johyeongseob/rt-1-onnx
+cd rt-1-onnx
+pip install -r requirements-inference.txt
+python scripts/download_use_model.py
+python scripts/download_rt1_onnx.py
+python scripts/checksums.py verify
+python -m pytest
+```
+
+`pytest` runs every frame of Fractal Episode 1 through the ONNX pipeline and
+compares the result with the official TensorFlow output stored in
+`test_data/episode_00001/tensorflow_reference.json`.
+
+## Verification
+
+| Metric | Result |
+| --- | --- |
+| Episode | Fractal `fractal20220817_data` 0.1.0, Episode 1, `close middle drawer` |
+| Frames compared | 66 |
+| Action-token mismatches | 0 |
+| Continuous-action mismatches | 0 |
+| Maximum absolute action error | `2.38e-07` |
+
+Runtime: ONNX Runtime 1.18.1 (CPU), ONNX Runtime Extensions 0.15.2,
+NumPy 1.26.4. Intermediate outputs were also compared module by module; see
+`docs/validation.md` in the GitHub repository.
+
+To verify file integrity after downloading:
+
+```bash
+sha256sum -c SHA256SUMS --ignore-missing
+```
+
+## Limitations and safety
+
+- Equivalence was measured on recorded episodes. It does not certify task
+  success or physical robot safety.
+- Real-robot deployment requires independent safety controls, workspace
+  limits, collision prevention, and emergency-stop systems.
+- The policy was trained on the Everyday Robots mobile manipulator; actions are
+  end-effector deltas in that robot's frame.
+
+## License and attribution
+
+- The ONNX policy models contain parameters converted from the official
+  `rt1main` checkpoint distributed in
+  [google-research/robotics_transformer](https://github.com/google-research/robotics_transformer)
+  under the Apache License 2.0. Conversion does not change the provenance of
+  those parameters. See `LICENSE` and `NOTICE`.
+- `test_data/` contains frames, an instruction, and metadata from the
+  [Fractal RT-1 dataset](https://www.tensorflow.org/datasets/catalog/fractal20220817_data),
+  licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  The TensorFlow reference actions were produced by the official RT-1 policy.
+
+## Citation
+
+```bibtex
+@article{brohan2022rt1,
+  title   = {RT-1: Robotics Transformer for Real-World Control at Scale},
+  author  = {Brohan, Anthony and others},
+  journal = {arXiv preprint arXiv:2212.06817},
+  year    = {2022}
+}
+```

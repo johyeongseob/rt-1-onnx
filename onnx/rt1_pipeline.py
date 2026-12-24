@@ -86,16 +86,14 @@ class RT1ONNXPipeline:
         sess_options=use_options,
         providers=providers,
     )
-    self._film = ort.InferenceSession(
-        str(model_paths["FiLM-EfficientNet"]), providers=providers
-    )
-    self._token_learner = ort.InferenceSession(
-        str(model_paths["TokenLearner"]), providers=providers
-    )
-    self._transformer = ort.InferenceSession(
-        str(model_paths["Transformer"]), providers=providers
-    )
+    self._film = self._load_policy_model(model_paths["FiLM-EfficientNet"])
+    self._token_learner = self._load_policy_model(model_paths["TokenLearner"])
+    self._transformer = self._load_policy_model(model_paths["Transformer"])
     self._attention_mask = _attention_mask()
+
+  def _load_policy_model(self, path: Path):
+    """Load one policy module; other runtimes override this method."""
+    return ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
 
   def encode_instructions(
       self, instructions: str | list[str] | tuple[str, ...]

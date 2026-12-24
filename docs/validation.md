@@ -1,28 +1,25 @@
-# TensorFlow-ONNX 출력 동등성 검증
+# TensorFlow-ONNX Output Equivalence Validation
 
-이 문서는 공식 TensorFlow RT-1과 ONNX RT-1의 출력을 어떤 범위에서
-검증했는지 설명합니다. 변환 결과는 입력 준비부터 최종 robot action까지
-단계별로 비교합니다.
+This document describes how the converted ONNX RT-1 pipeline was compared with
+the official TensorFlow implementation from input preparation through the final
+robot actions.
 
-## 검증 범위
+## Validation scope
 
-- **이미지 전처리**
-  - dtype 변환, crop, 300 x 300 리사이즈
-- **Language**
-  - ONNX USE Large `/5` 출력과 공식 dataset의 512차원 언어 임베딩
-- **Vision**
-  - FiLM-EfficientNet 출력, TokenLearner 출력, 6프레임 image history
-- **Transformer**
-  - 입력 sequence, causal attention mask, logits
-- **Action**
-  - 11개 action token, 디코딩된 연속 action
-- **End-to-end 동등성**
-  - 실제 Fractal episode 전체 프레임의 action token 및 연속 action
+- **Image preprocessing:** dtype conversion, crop, and 300 x 300 resize
+- **Language:** ONNX USE Large `/5` output versus the official 512-dimensional
+  language embedding stored in the dataset
+- **Vision:** FiLM-EfficientNet output, TokenLearner output, and six-frame image
+  history
+- **Transformer:** input sequence, causal attention mask, and logits
+- **Action:** 11 action tokens and decoded continuous actions
+- **End-to-end:** action tokens and continuous actions for every frame of a real
+  Fractal episode
 
-## End-to-end 검증 결과
+## End-to-end result
 
-`close middle drawer` 지시문을 포함한 Fractal episode 1의 전체 66프레임을
-공식 TensorFlow RT-1과 ONNX-only 추론 파이프라인으로 각각 실행했습니다.
+Both pipelines processed all 66 frames of Fractal Episode 1 with the instruction
+`close middle drawer`.
 
 ```text
 Frames compared: 66
@@ -32,11 +29,11 @@ Maximum absolute action error: 2.384185791015625e-07
 Match: True
 ```
 
-이 결과는 자연어 지시문부터 최종 action까지 실행한 ONNX 파이프라인이 기록된
-RT-1 episode 전체에서 공식 기준과 사실상 동일한 action을 출력했음을
-의미합니다. 실제 로봇의 안전성이나 작업 성공률을 검증한 결과는 아닙니다.
+The result shows that the ONNX-only pipeline produces effectively identical
+actions to the official reference across the recorded episode. It does not
+validate physical robot safety or task success.
 
-## 실행 방법
+## Running the validation
 
-모듈별 검증 명령, 예상 tensor shape, 허용 오차와 artifact 경로는
-[`../comparison/README.md`](../comparison/README.md)를 참고하세요.
+See [`../comparison/README.md`](../comparison/README.md) for module-level
+commands, expected tensor shapes, tolerances, and artifact paths.
