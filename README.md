@@ -1,38 +1,34 @@
 # RT-1 ONNX
 
-An open-source project that converts Google's official TensorFlow RT-1 policy
-into a portable ONNX inference pipeline and verifies output equivalence on real
-RT-1 robot episodes. The goal is to make RT-1 easier to reproduce, inspect, and
-extend across different hardware and runtime environments.
+Google's official TensorFlow RT-1 robot policy, converted to ONNX and verified
+against the original on 100 recorded robot episodes. It turns an instruction and
+camera images into robot actions without TensorFlow, on ONNX Runtime or OpenVINO.
+
+**[Models on Hugging Face](https://huggingface.co/johyeongseob/rt-1-onnx)** |
+[RT-1 paper](https://arxiv.org/abs/2212.06817) |
+[Documentation](#documentation)
 
 ## Demo
 
-The following demo replays Episode 3, `move coke can near water bottle`, on the
-[MuJoCo Menagerie Google robot](https://github.com/google-deepmind/mujoco_menagerie/tree/main/google_robot).
-The first two columns are recorded data. The other three are RT-1 predictions,
-labeled with the median time per policy step.
-
 ![Episode 3 camera images, recorded motion, and RT-1 motion from TensorFlow, ONNX Runtime, and OpenVINO](assets/google_robot_demo.gif)
+
+Episode 3, `move coke can near water bottle`. The first two columns are recorded
+data. The other three are RT-1 predictions, labeled with the median time to
+compute one action. All columns play at the robot's 3 Hz control rate.
 
 This is a kinematic replay without objects or contacts. The policy sees the
 recorded images, not the result of its own actions.
 
-Robot model: MuJoCo Menagerie (Apache 2.0). Camera images:
+<sub>Robot model:
+[MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie/tree/main/google_robot)
+(Apache 2.0). Camera images:
 [Fractal RT-1 dataset](https://www.tensorflow.org/datasets/catalog/fractal20220817_data)
-([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), resized.
-
-## Inference pipeline
-
-The pipeline connects a natural-language instruction and camera observations to
-four ONNX models and produces 11 robot action values. See the
-[inference pipeline documentation](docs/pipeline.md) for the complete data flow.
-
-![RT-1 ONNX inference architecture](assets/rt1_onnx_architecture.svg)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), resized.</sub>
 
 ## Results
 
 The official TensorFlow policy and the converted ONNX models were compared on
-100 recorded Fractal episodes: 4,183 frames and 46,013 action tokens.
+100 recorded Fractal episodes: 4,183 frames with 11 action tokens each.
 
 | Runtime | Device | Precision | Median (ms) | p95 (ms) | Speedup | Different tokens (of 46,013) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -45,34 +41,75 @@ The official TensorFlow policy and the converted ONNX models were compared on
 - **Integrated GPU:** 223 frames (5.3%) contain at least one different token.
   Most differ by 1 to 3 of the 256 action bins, but the gripper command changed
   from almost still to fully open in two frames.
-- **Time:** one policy step, from an image in memory to 11 decoded actions. It
-  excludes model loading and instruction encoding. RT-1 controls the robot at
-  3 Hz, which leaves about 333 ms per step.
 - **Speedup:** relative to the TensorFlow median. Part of it comes from the
   pipeline: the TensorFlow policy runs its Transformer 11 times per step, and
   the ONNX pipeline runs it once.
+- **Time:** one policy step, from an image in memory to 11 decoded actions,
+  without model loading and instruction encoding. The 3 Hz control rate leaves
+  about 333 ms per step.
 - **System:** Intel Core Ultra X7 358H with Arc B390 graphics, WSL2 Ubuntu
-  24.04, AC power.
+  24.04, AC power. Measured with
+  [`benchmark_runtimes.py`](comparison/benchmark_runtimes.py).
 
-## Verify it yourself
-
-The converted models and the Episode 1 test data are published on the
-[Hugging Face Hub](https://huggingface.co/johyeongseob/rt-1-onnx). TensorFlow is
-not required.
+## Quick start
 
 ```bash
 git clone https://github.com/johyeongseob/rt-1-onnx.git
 cd rt-1-onnx
 pip install -r requirements-inference.txt
 python scripts/download_rt1_onnx.py
-python scripts/checksums.py verify
+```
+
+The last command downloads the models and the Episode 1 test data from the
+[Hugging Face Hub](https://huggingface.co/johyeongseob/rt-1-onnx) and checks
+their SHA-256 checksums.
+
+### Verify the result
+
+```bash
 pytest
 ```
 
-The checksums confirm that the files are intact. `pytest` compares the ONNX
-actions with the official TensorFlow output for all 66 frames of Episode 1.
+This compares the ONNX actions with the official TensorFlow output for all 66
+frames of Episode 1.
 
-To convert the models yourself, see [ONNX conversion](docs/onnx_conversion.md).
+### Use the policy
+
+Save this as a Python file in the repository root:
+
+```python
+import sys
+
+import numpy as np
+from PIL import Image
+
+sys.path.insert(0, "onnx")
+from rt1_pipeline import RT1ONNXPipeline
+from rt1_policy import RT1ONNXPolicy
+
+policy = RT1ONNXPolicy(RT1ONNXPipeline(
+    "models/film_efficientnet/film_efficientnet.onnx",
+    "models/token_learner/token_learner.onnx",
+    "models/transformer/transformer.onnx",
+))
+policy.reset("close middle drawer")
+
+# Call step() once for every new camera image.
+image = Image.open("data/fractal_samples/episode_00001/frames/frame_0000.png")
+tokens, actions = policy.step(np.array(image.convert("RGB")))
+print(actions["world_vector"], actions["gripper_closedness_action"])
+```
+
+To use OpenVINO, replace `RT1ONNXPipeline` with `RT1OpenVINOPipeline` from
+`openvino_pipeline`. It runs on the CPU by default; pass `device="GPU"` and
+`precision="f16"` for an Intel integrated GPU.
+
+## Inference pipeline
+
+Four ONNX models connect the instruction and camera images to 11 robot action
+values. See the [pipeline documentation](docs/pipeline.md) for every step.
+
+![RT-1 ONNX inference architecture](assets/rt1_onnx_architecture.svg)
 
 ## Documentation
 
@@ -89,10 +126,6 @@ To convert the models yourself, see [ONNX conversion](docs/onnx_conversion.md).
 This is an independent project, not an official Google product. Matching the
 TensorFlow output does not make the policy safe for a real robot; see
 [SECURITY.md](SECURITY.md) before any deployment.
-
-## Related material
-
-- [RT-1 paper review and architecture notes (Korean)](https://johyeongseob.tistory.com/109)
 
 ## References
 
@@ -112,6 +145,10 @@ TensorFlow output does not make the policy safe for a real robot; see
 - [OpenVINO](https://docs.openvino.ai/)
 - [MuJoCo](https://mujoco.org/)
 - [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)
+
+**Related material**
+
+- [RT-1 paper review and architecture notes (Korean)](https://johyeongseob.tistory.com/109)
 
 ## License
 
