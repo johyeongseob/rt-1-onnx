@@ -18,6 +18,12 @@ split into three policy modules, together with the USE Large `/5` instruction
 encoder, and verified against the official TensorFlow policy on 100 recorded
 Fractal RT-1 episodes.
 
+![Episode 3 camera images, recorded motion, and RT-1 motion from TensorFlow, ONNX Runtime, and OpenVINO](https://raw.githubusercontent.com/johyeongseob/rt-1-onnx/main/assets/google_robot_demo.gif)
+
+Episode 3, `move coke can near water bottle`. The first two columns are recorded
+data. The other three are RT-1 predictions, labeled with the median time per
+policy step. This is a kinematic replay without objects or contacts.
+
 - Source code, conversion scripts, and documentation:
   <https://github.com/johyeongseob/rt-1-onnx>
 - Paper: [RT-1: Robotics Transformer for Real-World Control at Scale](https://arxiv.org/abs/2212.06817)
@@ -114,6 +120,10 @@ sha256sum -c SHA256SUMS --ignore-missing
   [Fractal RT-1 dataset](https://www.tensorflow.org/datasets/catalog/fractal20220817_data),
   licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
   The TensorFlow reference actions were produced by the official RT-1 policy.
+- The demo GIF shows the
+  [MuJoCo Menagerie Google robot](https://github.com/google-deepmind/mujoco_menagerie/tree/main/google_robot)
+  (Apache License 2.0) and resized camera images from the same dataset
+  (CC BY 4.0).
 
 ## Citation
 
