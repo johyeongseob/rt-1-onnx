@@ -9,13 +9,17 @@ extend across different hardware and runtime environments.
 
 The following demo replays Episode 3, `move coke can near water bottle`, on the
 [MuJoCo Menagerie Google robot](https://github.com/google-deepmind/mujoco_menagerie/tree/main/google_robot).
-From left to right: the recorded camera images, the recorded robot motion, and
-the motion produced by the ONNX RT-1 actions.
+The first two columns are recorded data. The other three are RT-1 predictions,
+labeled with the median time per policy step.
 
-![Episode 3 camera images, recorded motion, and ONNX RT-1 motion on the Google robot](visualization_artifacts/episode_00003/google_robot_onnx.gif)
+![Episode 3 camera images, recorded motion, and RT-1 motion from TensorFlow, ONNX Runtime, and OpenVINO](assets/google_robot_demo.gif)
 
 This is a kinematic replay without objects or contacts. The policy sees the
 recorded images, not the result of its own actions.
+
+Robot model: MuJoCo Menagerie (Apache 2.0). Camera images:
+[Fractal RT-1 dataset](https://www.tensorflow.org/datasets/catalog/fractal20220817_data)
+([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), resized.
 
 ## Inference pipeline
 
@@ -25,64 +29,41 @@ four ONNX models and produces 11 robot action values. See the
 
 ![RT-1 ONNX inference architecture](assets/rt1_onnx_architecture.svg)
 
-## Current status
+## Results
 
-- Reproduced the official TensorFlow RT-1 environment on WSL2 Ubuntu 22.04
-- Converted the official `rt1main` checkpoint into modular ONNX models
-- Converted Google's USE Large `/5` to ONNX with a Python tokenizer, so
-  instructions are processed without TensorFlow
-- Implemented image preprocessing, six-frame history, Transformer input and
-  attention-mask construction, and action decoding in NumPy/Python
-- Compared intermediate TensorFlow and ONNX outputs module by module
-- Verified end-to-end action equivalence on a complete Fractal episode
-- Added a CLI for selecting an episode and entering a custom instruction
-- Saved per-frame action tokens and continuous actions as JSON
-- Added a MuJoCo-based visualization of camera observations and ONNX actions
-- Published conversion, validation, download, and visualization tools
+The official TensorFlow policy and the converted ONNX models were compared on
+100 recorded Fractal episodes: 4,183 frames and 46,013 action tokens.
 
-## Roadmap
+| Runtime | Device | Precision | Median | p95 | Different tokens (of 46,013) |
+| --- | --- | --- | --- | --- | --- |
+| TensorFlow 2.14.0 (reference) | CPU | FP32 | 562.2 ms | 601.9 ms | – |
+| ONNX Runtime 1.18.1 | CPU | FP32 | 103.8 ms | 139.5 ms | **0** |
+| OpenVINO 2026.4.1 | CPU | FP32 | 29.3 ms | 44.1 ms | **0** |
+| OpenVINO 2026.4.1 | Integrated GPU | FP16 | 14.1 ms | 15.6 ms | 231 (0.50%) |
 
-1. Use inverse kinematics to convert RT-1 end-effector actions into joint values
-   for a virtual 6-DOF robot arm.
-2. Evaluate OpenVINO for faster RT-1 ONNX inference on edge hardware.
-
-## Equivalence result
-
-The complete 66-frame Fractal Episode 1 with the instruction
-`close middle drawer` was evaluated with both the official TensorFlow RT-1
-policy and the converted ONNX pipeline.
-
-```text
-Frames compared: 66
-Token mismatch frames: 0
-Continuous-action mismatches: 0
-Maximum absolute action error: 2.38e-07
-Result: Match
-```
-
-This demonstrates that the ONNX policy produces effectively identical actions
-to the official TensorFlow reference for the recorded episode. It does not
-certify physical robot safety or task success.
+- **CPU:** both runtimes reproduce every TensorFlow action token.
+- **Integrated GPU:** 223 frames (5.3%) contain at least one different token.
+  Most differ by 1 to 3 of the 256 action bins, but the gripper command changed
+  from almost still to fully open in two frames.
+- **Time:** one policy step, from an image in memory to 11 decoded actions. It
+  excludes model loading and instruction encoding. The TensorFlow policy runs
+  its Transformer 11 times per step; the ONNX pipeline runs it once. RT-1
+  controls the robot at 3 Hz, which leaves about 333 ms per step.
+- **System:** Intel Core Ultra X7 358H with Arc B390 graphics, WSL2 Ubuntu
+  24.04, AC power.
 
 ## Verify it yourself
 
-Once the models and Episode 1 test data are published on the Hugging
-Face Hub, the following steps download and verify them without TensorFlow.
-Until then, generate the models locally as described in
-[ONNX conversion](docs/onnx_conversion.md) and run only the last two commands.
+Generate the models as described in [ONNX conversion](docs/onnx_conversion.md)
+and download Episode 1 as described in [Downloads](docs/downloads.md), then run:
 
 ```bash
 pip install -r requirements-inference.txt
-python scripts/download_rt1_onnx.py
-python scripts/checksums.py verify
 pytest
 ```
 
-Every downloaded file is checked against [`release/SHA256SUMS`](release/SHA256SUMS).
-`pytest` runs all 66 frames through the ONNX pipeline and compares the action
-tokens and continuous actions with the official TensorFlow output in
-[`tests/fixtures/episode_00001_tensorflow.json`](tests/fixtures/episode_00001_tensorflow.json).
-The same checks run in [GitHub Actions](.github/workflows/ci.yml).
+`pytest` compares the ONNX actions with the official TensorFlow output for all
+66 frames of Episode 1.
 
 ## Documentation
 
@@ -94,38 +75,11 @@ The same checks run in [GitHub Actions](.github/workflows/ci.yml).
 - [MuJoCo visualization](docs/mujoco.md)
 - [Detailed comparison commands](comparison/README.md)
 
-## Repository layout
-
-```text
-rt-1-onnx/
-|-- assets/                   # Images used by the README and documentation
-|-- comparison/               # TensorFlow-ONNX comparison tools
-|-- data/                     # Downloaded Fractal episodes (ignored by Git)
-|-- docs/                     # Setup, conversion, pipeline, and visualization docs
-|-- models/                   # Converted ONNX models (ignored by Git)
-|-- official/                 # Official TensorFlow models and validators
-|-- onnx/                     # ONNX converters, pipeline, and validators
-|-- scripts/                  # Model and episode download tools
-|-- validation_artifacts/     # Intermediate tensors and JSON results
-|-- visualization/            # Camera and MuJoCo visualization tools
-|-- visualization_artifacts/  # Generated GIFs; only selected demos are tracked
-|-- CONTRIBUTING.md
-|-- LICENSE.md
-|-- SECURITY.md
-|-- THIRD_PARTY_NOTICES.md
-`-- requirements.txt
-```
-
 ## Scope and safety
 
-- Real-robot deployment requires independent safety controls, workspace limits,
-  collision prevention, emergency-stop systems, and task-specific validation.
-- The MuJoCo output is a kinematic replay on the Google robot model, not a
-  physical simulation of the task.
-- This repository is not an official Google product or official ONNX port.
-
-See [SECURITY.md](SECURITY.md) for vulnerability reporting and robot-safety
-guidance.
+This is an independent project, not an official Google product. Matching the
+TensorFlow output does not make the policy safe for a real robot; see
+[SECURITY.md](SECURITY.md) before any deployment.
 
 ## Related material
 
@@ -133,23 +87,26 @@ guidance.
 
 ## References
 
+**Models and data**
+
 - [RT-1 paper](https://arxiv.org/abs/2212.06817)
 - [google-research/robotics_transformer](https://github.com/google-research/robotics_transformer)
 - [google-research/tensor2robot](https://github.com/google-research/tensor2robot)
 - [Universal Sentence Encoder Large `/5`](https://www.kaggle.com/models/google/universal-sentence-encoder/tensorFlow2/large/2)
 - [Fractal RT-1 dataset](https://www.tensorflow.org/datasets/catalog/fractal20220817_data)
+
+**Tools**
+
 - [ONNX](https://onnx.ai/)
 - [tf2onnx](https://github.com/onnx/tensorflow-onnx)
 - [ONNX Runtime](https://onnxruntime.ai/)
+- [OpenVINO](https://docs.openvino.ai/)
 - [MuJoCo](https://mujoco.org/)
+- [MuJoCo Menagerie](https://github.com/google-deepmind/mujoco_menagerie)
 
 ## License
 
-Original code written for this project is released under the Apache License 2.0.
-See [LICENSE.md](LICENSE.md).
-
-External code, models, checkpoints, and datasets remain subject to their
-original distribution terms. See
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for attribution and license
-details. Google source code under `official/` retains the original copyright and
-license notices included in its respective directories.
+The original code in this project is released under the
+[Apache License 2.0](LICENSE.md). Third-party code, models, and datasets,
+including the Google source code under `official/`, keep their own licenses; see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -7,17 +7,16 @@ tags:
   - rt-1
   - onnx
   - onnxruntime
+  - openvino
   - vision-language-action
-datasets:
-  - fractal20220817_data
 ---
 
 # RT-1 ONNX
 
 ONNX conversion of Google's official TensorFlow RT-1 (`rt1main` checkpoint),
 split into three policy modules, together with the USE Large `/5` instruction
-encoder, and verified against the official TensorFlow
-policy on a real Fractal RT-1 episode.
+encoder, and verified against the official TensorFlow policy on 100 recorded
+Fractal RT-1 episodes.
 
 - Source code, conversion scripts, and documentation:
   <https://github.com/johyeongseob/rt-1-onnx>
@@ -67,16 +66,22 @@ compares the result with the official TensorFlow output stored in
 
 ## Verification
 
-| Metric | Result |
-| --- | --- |
-| Episode | Fractal `fractal20220817_data` 0.1.0, Episode 1, `close middle drawer` |
-| Frames compared | 66 |
-| Action-token mismatches | 0 |
-| Continuous-action mismatches | 0 |
-| Maximum absolute action error | `2.38e-07` |
+The official TensorFlow policy and these ONNX models were compared on 100
+recorded Fractal episodes: 4,183 frames and 46,013 action tokens.
 
-Runtime: ONNX Runtime 1.18.1 (CPU), NumPy 1.26.4. Intermediate outputs were also compared module by module; see
-`docs/validation.md` in the GitHub repository.
+| Runtime | Device | Precision | Median | p95 | Different tokens (of 46,013) |
+| --- | --- | --- | --- | --- | --- |
+| TensorFlow 2.14.0 (reference) | CPU | FP32 | 562.2 ms | 601.9 ms | – |
+| ONNX Runtime 1.18.1 | CPU | FP32 | 103.8 ms | 139.5 ms | **0** |
+| OpenVINO 2026.4.1 | CPU | FP32 | 29.3 ms | 44.1 ms | **0** |
+| OpenVINO 2026.4.1 | Integrated GPU | FP16 | 14.1 ms | 15.6 ms | 231 (0.50%) |
+
+On the integrated GPU, 223 frames (5.3%) contain at least one different token,
+and the gripper command changed from almost still to fully open in two frames.
+
+Times cover one policy step without model loading or instruction encoding,
+measured on an Intel Core Ultra X7 358H with Arc B390 graphics. The TensorFlow
+policy runs its Transformer 11 times per step; the ONNX pipeline runs it once.
 
 To verify file integrity after downloading:
 

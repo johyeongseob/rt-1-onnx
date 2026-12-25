@@ -219,5 +219,5 @@ and the complete 66-frame end-to-end result.
 - The four ONNX models use ONNX Runtime `CPUExecutionProvider`.
 - RT-1 outputs end-effector and mobile-base actions, not individual arm-joint
   values.
-- The MuJoCo view is schematic and does not reconstruct the original robot's
-  joints or physical trajectory.
+- The MuJoCo view is a kinematic replay with computed joint angles, without
+  objects or contacts.

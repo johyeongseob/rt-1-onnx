@@ -90,6 +90,23 @@ When publishing results obtained from this dataset, cite the RT-1 work:
 > Anthony Brohan et al. “RT-1: Robotics Transformer for Real-World Control at
 > Scale.” arXiv:2212.06817, 2022. <https://arxiv.org/abs/2212.06817>
 
+## MuJoCo Menagerie Google Robot
+
+- Project: MuJoCo Menagerie, `google_robot`
+- Source: <https://github.com/google-deepmind/mujoco_menagerie/tree/main/google_robot>
+- License: Apache License 2.0
+- Usage: Robot model rendered in the replay GIFs
+
+The model files are downloaded separately and are excluded from Git.
+
+## SimplerEnv
+
+- Project: ManiSkill2_real2sim, the simulation environments of SimplerEnv
+- Source: <https://github.com/simpler-env/ManiSkill2_real2sim>
+- License: Apache License 2.0
+- Usage: `visualization/mujoco/replay_google_robot.py` uses its Google robot
+  start pose and base height as numerical constants. No source code is included.
+
 ## Direct Python Dependencies
 
 The following table covers every package directly pinned in
@@ -119,6 +136,14 @@ conversion and validation environment.
 | Pillow | 12.3.0 | Image and GIF processing | <https://github.com/python-pillow/Pillow> | MIT-CMU |
 | MuJoCo | 3.11.0 | Action visualization | <https://github.com/google-deepmind/mujoco> | Apache-2.0 |
 
+`requirements-inference.txt` additionally pins:
+
+| Component | Version | Purpose | Upstream project | License |
+| --- | --- | --- | --- | --- |
+| OpenVINO | 2026.4.1 | ONNX inference on Intel CPUs and GPUs | <https://github.com/openvinotoolkit/openvino> | Apache-2.0 |
+| huggingface_hub | 0.26.2 | Model and test data download | <https://github.com/huggingface/huggingface_hub> | Apache-2.0 |
+| pytest | 8.3.3 | Automated tests | <https://github.com/pytest-dev/pytest> | MIT |
+
 These packages are installed as dependencies and are not vendored or
 relicensed by this project. Their source distributions and binary wheels may
 include transitive or bundled components under additional compatible licenses;
@@ -128,14 +153,15 @@ Names and trademarks belong to their respective owners.
 ## Generated Artifacts
 
 The ONNX models produced by this project contain parameters derived from the
-official RT-1 checkpoint. Conversion changes the representation and runtime,
+official RT-1 checkpoint and USE Large `/5`. Conversion changes the representation and runtime,
 not the provenance of the underlying parameters. The original source,
 copyright notices, and applicable distribution terms must be considered when
 sharing generated model artifacts.
 
-The MuJoCo visualizations produced by this project are schematic renderings of
-RT-1 end-effector actions. They do not contain or reproduce the original
-Everyday Robots robot CAD model.
+The replay GIFs contain renderings of the MuJoCo Menagerie Google robot
+(Apache License 2.0) and camera images from the Fractal RT-1 dataset (CC BY
+4.0). The images were resized and combined with the renderings. The joint angles
+are computed with inverse kinematics; they are not recorded robot data.
 
 ## No Trademark License or Endorsement
 

@@ -12,6 +12,9 @@
 # WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 # See the License for the specific language governing permissions and
 # limitations under the License.
+#
+# Modified by rt-1-onnx contributors: replaced tensorflow.contrib, which was
+# removed in TensorFlow 2, with the equivalent TensorFlow APIs.
 
 """Manipulating (nested) collections of TensorSpec objects."""
 

@@ -1,74 +1,80 @@
 # MuJoCo Visualization
 
-The MuJoCo tools provide a schematic visualization of RT-1 end-effector actions.
-They do not reconstruct the joint layout, physical trajectory, or CAD model of
-the original Everyday Robots platform.
+These tools replay RT-1 actions on the
+[MuJoCo Menagerie Google robot](https://github.com/google-deepmind/mujoco_menagerie/tree/main/google_robot)
+next to the recorded camera images.
 
-Run all commands from the repository root after activating the WSL environment.
+Run all commands from the repository root after activating the environment
+described in [setup.md](setup.md).
 
-## Verify the environment
+## 1. Prepare the robot model
 
-```bash
-python -c "import mujoco; print(mujoco.__version__)"
-python -m mujoco.viewer
-```
-
-## Interactive position viewer
-
-```bash
-python visualization/mujoco/visualize_world_vector.py
-```
-
-The viewer accumulates the normalized RT-1 `world_vector` deltas.
-
-## Camera GIF
-
-This command creates a 12 FPS GIF with four display frames per source frame.
-
-```bash
-python visualization/export_episode_frames_gif.py
-```
-
-Output:
+Place the Menagerie `google_robot` directory here:
 
 ```text
-visualization_artifacts/episode_00001/camera_frames.gif
+models/mujoco_menagerie/google_robot/
 ```
 
-## MuJoCo gripper GIF
+For example:
 
 ```bash
-python visualization/mujoco/export_world_vector_gif.py
+git clone --depth 1 https://github.com/google-deepmind/mujoco_menagerie.git \
+  ~/mujoco_menagerie
+mkdir -p models/mujoco_menagerie
+cp -r ~/mujoco_menagerie/google_robot models/mujoco_menagerie/
 ```
 
-The simplified arm and gripper visualize seven arm-action values: accumulated
-`x`, `y`, `z`, `roll`, `pitch`, and `yaw`, plus gripper opening and closing.
-Episode 1 base actions are effectively stationary center-bin values and are not
-visualized.
+## 2. Prepare an episode
 
-Output:
-
-```text
-visualization_artifacts/episode_00001/world_vector.gif
-```
-
-## Combine camera and MuJoCo GIFs
+Download the episode and its recorded robot state, then run the policy with the
+runtimes to compare. TensorFlow and OpenVINO are optional:
 
 ```bash
-python visualization/combine_camera_vector_gifs.py
+python scripts/download_sample_episode.py --episode-index 3
+python scripts/download_robot_state.py --episode-index 3
+python comparison/benchmark_runtimes.py --runtime tensorflow --episodes 3
+python comparison/benchmark_runtimes.py --runtime onnxruntime --episodes 3
+python comparison/benchmark_runtimes.py --runtime openvino --device GPU \
+  --precision f16 --episodes 3
 ```
 
-The default captions are `RT-1 Camera` and `ONNX RT-1 Action (MuJoCo)`.
+## 3. Replay on the Google robot
 
-```text
-visualization_artifacts/episode_00001/camera_and_world_vector.gif
+This command creates the GIF shown in the README:
+
+```bash
+MUJOCO_GL=egl python visualization/mujoco/replay_google_robot.py \
+  --episode-index 3 \
+  --policy validation_artifacts/runtimes/tensorflow/episode_00003.json \
+    "TensorFlow" "CPU, 562 ms" \
+  --policy validation_artifacts/runtimes/onnxruntime/episode_00003.json \
+    "ONNX Runtime" "CPU, 104 ms" \
+  --policy validation_artifacts/runtimes/openvino_gpu_f16/episode_00003.json \
+    "OpenVINO" "iGPU, 14 ms" \
+  --output assets/google_robot_demo.gif
 ```
 
-Use `python visualization/combine_camera_vector_gifs.py --help` to inspect path
-and caption options.
+The first two columns show the camera images and the recorded robot motion. Each
+`--policy` adds a column and takes a result file and two caption lines. The
+times in the captions come from the results table in the
+[README](../README.md#results). Without `--policy`, the script uses the official
+TensorFlow result `official.json`.
+
+`MUJOCO_GL=egl` renders without a display. The GIF plays at the recorded 3 Hz,
+with four display frames per recorded frame.
+
+## How the replay works
+
+- The recorded motion follows the end-effector poses stored in the dataset.
+- The policy motion starts from the same pose and adds up the RT-1 actions.
+- Inverse kinematics converts both into joint angles.
+- The real robot covers only part of each command before the next one arrives.
+  This ratio is fitted on the recorded episode and applied to the policy
+  actions.
 
 ## Limitations
 
-The visualization does not reproduce real link lengths, joint values, inverse
-kinematics, collisions, or physical interaction. It must not be used to assess
-robot safety or task success.
+The replay is kinematic. It contains no objects or contacts, and the policy
+sees the recorded images rather than the result of its own actions. The joint
+angles are computed, not recorded. The replay must not be used to assess robot
+safety or task success.

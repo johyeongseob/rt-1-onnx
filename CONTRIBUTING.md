@@ -117,8 +117,8 @@ rewrite. Doing so makes the source of output differences difficult to audit.
 - Confirm that commands, paths, versions, and links match the current code.
 - Describe the inference runtime as ONNX-only only when the ONNX USE embedding
   and complete RT-1 action equivalence checks continue to pass.
-- Do not describe the MuJoCo visualization as the original EDR robot or its
-  actual joint trajectory.
+- Do not describe the MuJoCo replay as a physical simulation or as the recorded
+  joint trajectory.
 
 ### Preprocessing or image processing
 
@@ -252,13 +252,13 @@ runtime.
 
 ## MuJoCo Visualization Contributions
 
-The MuJoCo model is a schematic visualization of RT-1 end-effector actions. It
-is not the original Everyday Robots model.
+The replay shows RT-1 end-effector actions on the MuJoCo Menagerie Google robot.
+It is kinematic and contains no objects or contacts.
 
 - Do not state that RT-1 outputs individual arm-joint commands.
-- Clearly identify virtual link lengths, joint limits, and inverse-kinematics
+- Clearly identify the camera, start pose, response ratio, and inverse-kinematics
   parameters as visualization choices.
-- Do not claim to reconstruct the original robot CAD or actual joint trajectory.
+- Do not present the computed joint angles as the recorded joint trajectory.
 - Keep visualization changes separate from the ONNX action JSON and policy
   inference results.
 

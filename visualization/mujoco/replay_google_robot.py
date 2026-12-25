@@ -1,8 +1,9 @@
 """Replay RT-1 end-effector actions on the MuJoCo Menagerie Google robot.
 
-The first replay follows the recorded end-effector poses. The second starts from
-the same pose and integrates the RT-1 policy actions. Both are converted to
-joint angles with inverse kinematics and rendered next to the camera image.
+The first replay follows the recorded end-effector poses. The others start from
+the same pose and integrate the RT-1 actions predicted by one or more runtimes.
+All are converted to joint angles with inverse kinematics and rendered next to
+the camera image.
 
 RT-1 actions are commands, and the real robot covers only part of each command
 before the next one arrives. The response ratio is fitted on the recorded
@@ -15,6 +16,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import textwrap
 
 import mujoco
 import numpy as np
@@ -40,8 +42,11 @@ BASE_HEIGHT = 0.07905
 RESPONSE_DELAY = 1  # Control steps between a command and its motion.
 GRIPPER_THRESHOLD = 0.1
 CAMERA_TILT = 0.785
+GIF_COLORS = 255  # Index 255 marks unchanged pixels.
+GIF_TOLERANCE = 12  # Smaller color changes (0-255) are not stored.
 CAMERA_FOVY = 62.0
-TILE_WIDTH, TILE_HEIGHT, CAPTION_HEIGHT = 320, 256, 26
+TILE_WIDTH, TILE_HEIGHT, CAPTION_HEIGHT = 256, 205, 50
+TITLE_COLOR, DETAIL_COLOR, BACKGROUND = "white", (150, 200, 255), (20, 22, 28)
 
 
 def _parse_args() -> argparse.Namespace:
@@ -50,11 +55,15 @@ def _parse_args() -> argparse.Namespace:
   )
   parser.add_argument("--episode-index", type=int, default=3)
   parser.add_argument(
-      "--policy-json",
-      type=Path,
-      help="Validator output. Defaults to the TensorFlow official.json.",
+      "--policy",
+      action="append",
+      nargs=3,
+      metavar=("JSON", "TITLE", "DETAIL"),
+      help=(
+          "Policy output and its two caption lines. Repeat it to add columns. "
+          "Defaults to the TensorFlow official.json."
+      ),
   )
-  parser.add_argument("--policy-caption", default="RT-1 TensorFlow (MuJoCo)")
   parser.add_argument("--robot-dir", type=Path, default=DEFAULT_ROBOT_DIR)
   parser.add_argument("--substeps", type=int, default=4)
   parser.add_argument("--fps", type=float, default=12.0)
@@ -229,16 +238,52 @@ def _render_replay(model, renderer, path, substeps):
   return frames, worst
 
 
+def _save_gif(frames: list[Image.Image], output: Path, fps: float) -> None:
+  """Save a compact GIF that stores only the pixels changed in each frame."""
+  width, height = frames[0].size
+  samples = [frames[i * (len(frames) - 1) // 3] for i in range(4)]
+  sheet = Image.new("RGB", (width, height * len(samples)))
+  for index, sample in enumerate(samples):
+    sheet.paste(sample, (0, index * height))
+  palette = sheet.quantize(GIF_COLORS, method=Image.Quantize.MEDIANCUT)
+  colors = palette.getpalette()[:GIF_COLORS * 3]
+  colors += [0] * (768 - len(colors))
+
+  shown, encoded = None, []
+  for frame in frames:
+    pixels = np.asarray(frame, dtype=np.int16)
+    indices = np.array(
+        frame.quantize(palette=palette, dither=Image.Dither.NONE)
+    )
+    if shown is None:
+      shown = pixels.copy()
+    else:
+      changed = np.abs(pixels - shown).max(axis=-1) > GIF_TOLERANCE
+      shown[changed] = pixels[changed]
+      indices[~changed] = GIF_COLORS
+    image = Image.fromarray(indices)
+    image.putpalette(colors)
+    encoded.append(image)
+  # GIF stores times in units of 10 ms; round the running total, not each frame.
+  times = [round(100 * index / fps) * 10 for index in range(len(frames) + 1)]
+  encoded[0].save(
+      output, save_all=True, append_images=encoded[1:],
+      duration=[end - start for start, end in zip(times, times[1:])],
+      loop=0, transparency=GIF_COLORS, disposal=1, optimize=False,
+  )
+
+
 def main() -> None:
   args = _parse_args()
   name = f"episode_{args.episode_index:05d}"
   episode_dir = REPOSITORY_DIR / "data/fractal_samples" / name
-  policy_path = args.policy_json or (
-      REPOSITORY_DIR / "validation_artifacts" / name / "episode/official.json"
-  )
+  policies = args.policy or [(
+      REPOSITORY_DIR / "validation_artifacts" / name / "episode/official.json",
+      "TensorFlow",
+      "RT-1 actions",
+  )]
   output = args.output or (
-      REPOSITORY_DIR / "visualization_artifacts" / name
-      / "google_robot_tensorflow.gif"
+      REPOSITORY_DIR / "visualization_artifacts" / name / "google_robot.gif"
   )
   metadata = json.loads((episode_dir / "metadata.json").read_text("utf-8"))
   recorded = json.loads((episode_dir / "steps.json").read_text("utf-8"))
@@ -249,21 +294,25 @@ def main() -> None:
         f"--episode-index {args.episode_index} first."
     )
   states = json.loads(state_path.read_text("utf-8"))
-  policy = json.loads(policy_path.read_text("utf-8"))
-  if policy["instruction"] != metadata["instruction"]:
-    raise ValueError(
-        f"{policy_path} was generated with {policy['instruction']!r}, but the "
-        f"episode instruction is {metadata['instruction']!r}."
-    )
-  if not len(policy["steps"]) == len(recorded) == len(states):
-    raise ValueError("Policy and recorded episodes have different lengths.")
+  if len(recorded) != len(states):
+    raise ValueError("Recorded actions and robot states differ in length.")
 
   recorded_actions = [step["action"] for step in recorded]
   recorded_path = _recorded_path(states)
   response = _fit_response(recorded_actions, recorded_path)
-  policy_path_values = _integrate(
-      [step["actions"] for step in policy["steps"]], recorded_path, response
-  )
+  policy_paths = []
+  for policy_path, _, _ in policies:
+    policy = json.loads(Path(policy_path).read_text("utf-8"))
+    if policy["instruction"] != metadata["instruction"]:
+      raise ValueError(
+          f"{policy_path} was generated with {policy['instruction']!r}, but "
+          f"the episode instruction is {metadata['instruction']!r}."
+      )
+    if len(policy["steps"]) != len(recorded):
+      raise ValueError(f"{policy_path} and the episode differ in length.")
+    policy_paths.append(_integrate(
+        [step["actions"] for step in policy["steps"]], recorded_path, response
+    ))
   # Integrating the recorded commands shows the error of the response model.
   check_path = _integrate(recorded_actions, recorded_path, response)
 
@@ -271,43 +320,57 @@ def main() -> None:
   with mujoco.Renderer(model, TILE_HEIGHT, TILE_WIDTH) as renderer:
     replays = [
         _render_replay(model, renderer, path, args.substeps)
-        for path in (recorded_path, policy_path_values)
+        for path in (recorded_path, *policy_paths)
     ]
 
-  font = ImageFont.load_default(size=14)
-  row_height = TILE_HEIGHT + CAPTION_HEIGHT
-  captions = ("RT-1 camera", "Recorded motion (MuJoCo)", args.policy_caption)
+  title_font = ImageFont.load_default(size=19)
+  detail_font = ImageFont.load_default(size=16)
+  captions = [
+      ("Camera", "Recorded, 3 Hz"),
+      ("Recorded motion", "Dataset, 3 Hz"),
+      *((title, detail) for _, title, detail in policies),
+  ]
   gif_frames = []
   for index in range(len(replays[0][0])):
-    canvas = Image.new("RGB", (TILE_WIDTH * 3, row_height * 2), (20, 22, 28))
+    canvas = Image.new(
+        "RGB",
+        (TILE_WIDTH * len(captions), CAPTION_HEIGHT + TILE_HEIGHT * 2),
+        BACKGROUND,
+    )
     draw = ImageDraw.Draw(canvas)
     source = index // args.substeps
     camera = Image.open(episode_dir / recorded[source]["frame"]).convert("RGB")
     canvas.paste(camera.resize((TILE_WIDTH, TILE_HEIGHT)), (0, CAPTION_HEIGHT))
-    for column, caption in enumerate(captions):
-      draw.text((column * TILE_WIDTH + 8, 5), caption, "white", font)
-    draw.text(
-        (8, row_height + CAPTION_HEIGHT),
-        f"{metadata['instruction']}\n\nframe {source + 1}/{len(recorded)}\n\n"
-        "Kinematic replay without objects.\nPolicy sees recorded images.",
-        "white", font,
+    for column, (title, detail) in enumerate(captions):
+      left = column * TILE_WIDTH + 8
+      draw.text((left, 3), title, TITLE_COLOR, title_font)
+      draw.text((left, 27), detail, DETAIL_COLOR, detail_font)
+    draw.multiline_text(
+        (8, CAPTION_HEIGHT + TILE_HEIGHT + 12),
+        "\n".join((
+            *textwrap.wrap(metadata["instruction"], width=26),
+            "",
+            f"Frame {source + 1}/{len(recorded)}",
+            "",
+            "Kinematic replay",
+            "without objects",
+        )),
+        TITLE_COLOR, detail_font,
     )
     for column, (frames, _) in enumerate(replays, start=1):
       for row, view in enumerate(frames[index]):
         canvas.paste(
-            view, (column * TILE_WIDTH, row * row_height + CAPTION_HEIGHT)
+            view, (column * TILE_WIDTH, row * TILE_HEIGHT + CAPTION_HEIGHT)
         )
     gif_frames.append(canvas)
   output.parent.mkdir(parents=True, exist_ok=True)
-  gif_frames[0].save(
-      output, save_all=True, append_images=gif_frames[1:],
-      duration=round(1000 / args.fps), loop=0,
-  )
+  _save_gif(gif_frames, output, args.fps)
 
   print(f"Motion / command ratio: translation {response[0]:.3f}, "
         f"rotation {response[1]:.3f}")
+  titles = [title for _, title, _ in policies]
   for label, path in (("Response model check", check_path),
-                      ("RT-1 policy", policy_path_values)):
+                      *zip(titles, policy_paths)):
     gap = np.linalg.norm(path[0] - recorded_path[0], axis=1) * 100
     turn = np.degrees([
         np.linalg.norm(_rotation_between(a, b))
@@ -315,7 +378,7 @@ def main() -> None:
     ])
     print(f"{label} vs recorded: mean {gap.mean():.1f} cm, max {gap.max():.1f} "
           f"cm, final {gap[-1]:.1f} cm; max rotation {turn.max():.1f} deg")
-  for label, (_, worst) in zip(("Recorded", "Policy"), replays):
+  for label, (_, worst) in zip(("Recorded", *titles), replays):
     print(f"{label} worst IK error: {worst[0] * 1000:.2f} mm, "
           f"{np.degrees(worst[1]):.2f} deg")
   print(f"Output: {output}")
