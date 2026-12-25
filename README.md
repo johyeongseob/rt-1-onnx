@@ -56,16 +56,23 @@ The official TensorFlow policy and the converted ONNX models were compared on
 
 ## Verify it yourself
 
-Generate the models as described in [ONNX conversion](docs/onnx_conversion.md)
-and download Episode 1 as described in [Downloads](docs/downloads.md), then run:
+The converted models and the Episode 1 test data are published on the
+[Hugging Face Hub](https://huggingface.co/johyeongseob/rt-1-onnx). TensorFlow is
+not required.
 
 ```bash
+git clone https://github.com/johyeongseob/rt-1-onnx.git
+cd rt-1-onnx
 pip install -r requirements-inference.txt
+python scripts/download_rt1_onnx.py
+python scripts/checksums.py verify
 pytest
 ```
 
-`pytest` compares the ONNX actions with the official TensorFlow output for all
-66 frames of Episode 1.
+The checksums confirm that the files are intact. `pytest` compares the ONNX
+actions with the official TensorFlow output for all 66 frames of Episode 1.
+
+To convert the models yourself, see [ONNX conversion](docs/onnx_conversion.md).
 
 ## Documentation
 

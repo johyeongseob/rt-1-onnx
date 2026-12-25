@@ -5,16 +5,17 @@ repository root after completing [environment setup](setup.md).
 
 ## ONNX models
 
-The models are not published yet. Until then, create them locally as described
-in [ONNX conversion](onnx_conversion.md). After publication, one command will
-download the four ONNX models, the USE vocabulary, and the Episode 1 test data
-from the Hugging Face Hub and verify their SHA-256 checksums:
+This command downloads the four ONNX models, the USE vocabulary, and the
+Episode 1 test data from the
+[Hugging Face Hub](https://huggingface.co/johyeongseob/rt-1-onnx) and verifies
+their SHA-256 checksums:
 
 ```bash
 python scripts/download_rt1_onnx.py
 ```
 
-The original TensorFlow models are needed only for conversion and reference
+To convert the models yourself, see [ONNX conversion](onnx_conversion.md). The
+original TensorFlow models are needed only for conversion and reference
 validation. See [`official/README.md`](../official/README.md).
 
 ## Fractal RT-1 episodes
