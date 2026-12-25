@@ -48,17 +48,24 @@ and license notices are retained.
 ## Universal Sentence Encoder Large /5
 
 - Model: Universal Sentence Encoder Large, version 5
-- Source: <https://tfhub.dev/google/universal-sentence-encoder-large/5>
-- ONNX conversion:
-  <https://huggingface.co/SamLowe/universal-sentence-encoder-large-5-onnx>
-- ONNX conversion license: Apache License 2.0
+- Source: <https://www.kaggle.com/models/google/universal-sentence-encoder/tensorFlow2/large/2>
+  (published on TensorFlow Hub as `universal-sentence-encoder-large/5`)
+- License: Apache License 2.0
 - Usage: Produces the 512-dimensional language embedding used by RT-1
 
-The ONNX model is downloaded separately by `scripts/download_use_model.py` and
-is excluded from Git. It uses ONNX Runtime Extensions to execute its embedded
-tokenizer. The model remains subject to the license and terms published by its
-original provider and ONNX converter. This project's Apache License 2.0 does
-not relicense the downloaded model or its parameters.
+This project converts the neural network to ONNX, extracts the vocabulary, and
+reimplements the text processing in `onnx/use_tokenizer.py`. The original model,
+the ONNX model, and the vocabulary are excluded from Git. The converted files
+contain Google's parameters and vocabulary; conversion does not change their
+provenance.
+
+## FarmHash
+
+- Project: FarmHash
+- Source: <https://github.com/google/farmhash>
+- Copyright: Copyright (c) 2014 Google, Inc.
+- License: MIT License; the full text is in `onnx/use_tokenizer.py`
+- Usage: `onnx/use_tokenizer.py` contains a Python port of `Fingerprint64`
 
 ## Fractal RT-1 Dataset
 
@@ -108,7 +115,6 @@ conversion and validation environment.
 | tf2onnx | 1.17.0 | TensorFlow-to-ONNX conversion | <https://github.com/onnx/tensorflow-onnx> | Apache-2.0 |
 | ONNX | 1.16.2 | Open model representation | <https://github.com/onnx/onnx> | Apache-2.0 |
 | ONNX Runtime | 1.18.1 | ONNX inference runtime | <https://github.com/microsoft/onnxruntime> | MIT |
-| ONNX Runtime Extensions | 0.15.2 | USE tokenizer custom operators | <https://github.com/microsoft/onnxruntime-extensions> | MIT |
 | NumPy | 1.26.4 | Tensor and numerical processing | <https://github.com/numpy/numpy> | BSD-3-Clause |
 | Pillow | 12.3.0 | Image and GIF processing | <https://github.com/python-pillow/Pillow> | MIT-CMU |
 | MuJoCo | 3.11.0 | Action visualization | <https://github.com/google-deepmind/mujoco> | Apache-2.0 |

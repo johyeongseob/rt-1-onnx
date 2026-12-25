@@ -1,4 +1,4 @@
-"""Download the RT-1 ONNX policy models and test data from the Hugging Face Hub.
+"""Download the RT-1 ONNX models and test data from the Hugging Face Hub.
 
 Every file is checked against the checksums committed in release/SHA256SUMS
 before it is copied into the local repository layout.
@@ -18,6 +18,7 @@ from release_files import DEFAULT_HF_REPO_ID
 from release_files import HUB_FILES
 from release_files import POLICY_MODELS
 from release_files import TEST_DATA
+from release_files import USE_MODEL
 from release_files import local_path
 from release_files import read_checksums
 from release_files import sha256_file
@@ -26,7 +27,7 @@ from release_files import sha256_file
 def _parse_args() -> argparse.Namespace:
   parser = argparse.ArgumentParser(
       description=(
-          "Download the RT-1 ONNX policy models and Episode 1 test data from "
+          "Download the RT-1 ONNX models and Episode 1 test data from "
           "the Hugging Face Hub and verify their SHA-256 checksums."
       )
   )
@@ -42,7 +43,7 @@ def _parse_args() -> argparse.Namespace:
   )
   parser.add_argument(
       "--only",
-      choices=("all", "policy", "test-data"),
+      choices=("all", "policy", "test-data", "use"),
       default="all",
       help="Subset of files to download.",
   )
@@ -60,6 +61,7 @@ def main() -> None:
       "all": HUB_FILES,
       "policy": POLICY_MODELS,
       "test-data": TEST_DATA,
+      "use": USE_MODEL,
   }[args.only]
   expected = read_checksums()
 

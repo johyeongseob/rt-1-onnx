@@ -10,14 +10,14 @@ continuous robot actions.
 
 | Model | Purpose | Main output shape |
 | --- | --- | --- |
-| `model.onnx` (USE Large `/5`) | Encode the instruction | `[B, 512]` |
+| `use_large_v5.onnx` | Encode one instruction | `[1, 512]` |
 | `film_efficientnet.onnx` | Extract language-conditioned visual features | `[B x T, 9, 9, 512]` |
 | `token_learner.onnx` | Compress each frame into eight tokens | `[B x T, 8, 512]` |
 | `transformer.onnx` | Predict action logits | `[B, 114, 256]` |
 
 The three policy models contain weights converted from the official `rt1main`
-checkpoint and total approximately 182 MiB. ONNX USE Large `/5` is approximately
-562 MiB.
+checkpoint and total approximately 182 MiB. `use_large_v5.onnx` contains weights
+converted from Google's USE Large `/5` and is approximately 560 MiB.
 
 ## 1. Inputs
 
@@ -42,17 +42,27 @@ language encoder separately from the policy.
 ## 2. Language encoding
 
 ```text
-instruction string -> USE Large /5 -> float32 [B, 512]
+instruction string -> tokenizer -> int64 [words] -> USE Large /5 -> float32 [1, 512]
 ```
 
-The model is loaded lazily from:
+The Python tokenizer (`onnx/use_tokenizer.py`) reproduces the text processing of
+the original model:
+
+1. lower-case the letters A-Z and remove punctuation
+2. split on spaces and add the `<S>` and `</S>` markers
+3. look up each word in the 200,004-word vocabulary
+4. give an unknown word one of 200,000 extra ids by hashing it
+
+For example, `pick rxbar chocolate` becomes `[0, 502, 304525, 1662, 1]`, where
+`rxbar` is not in the vocabulary. The model and vocabulary are loaded from:
 
 ```text
-models/universal_sentence_encoder_large_onnx/5/model.onnx
+models/use_large_v5/use_large_v5.onnx
+models/use_large_v5/vocab.txt
 ```
 
-It runs with ONNX Runtime and registers the tokenizer custom operator from ONNX
-Runtime Extensions. One embedding is repeated for every frame in the episode.
+Instructions in a batch are encoded one at a time. One embedding is repeated for
+every frame in the episode.
 
 ## 3. Image preprocessing
 
@@ -193,7 +203,7 @@ frame, and decoded continuous actions.
 The following stages can be compared independently with TensorFlow outputs:
 
 - dtype conversion, crop, and resize
-- USE Large `/5` embedding
+- USE word ids and embedding
 - FiLM-EfficientNet features
 - TokenLearner image tokens
 - six-frame history
@@ -207,7 +217,6 @@ and the complete 66-frame end-to-end result.
 ## Current limitations
 
 - The four ONNX models use ONNX Runtime `CPUExecutionProvider`.
-- USE tokenization requires ONNX Runtime Extensions.
 - RT-1 outputs end-effector and mobile-base actions, not individual arm-joint
   values.
 - The MuJoCo view is schematic and does not reconstruct the original robot's

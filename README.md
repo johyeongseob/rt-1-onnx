@@ -29,7 +29,8 @@ four ONNX models and produces 11 robot action values. See the
 
 - Reproduced the official TensorFlow RT-1 environment on WSL2 Ubuntu 22.04
 - Converted the official `rt1main` checkpoint into modular ONNX models
-- Added ONNX USE Large `/5` for instruction-based, ONNX-only inference
+- Converted Google's USE Large `/5` to ONNX with a Python tokenizer, so
+  instructions are processed without TensorFlow
 - Implemented image preprocessing, six-frame history, Transformer input and
   attention-mask construction, and action decoding in NumPy/Python
 - Compared intermediate TensorFlow and ONNX outputs module by module
@@ -65,14 +66,13 @@ certify physical robot safety or task success.
 
 ## Verify it yourself
 
-Once the policy models and Episode 1 test data are published on the Hugging
+Once the models and Episode 1 test data are published on the Hugging
 Face Hub, the following steps download and verify them without TensorFlow.
 Until then, generate the models locally as described in
 [ONNX conversion](docs/onnx_conversion.md) and run only the last two commands.
 
 ```bash
 pip install -r requirements-inference.txt
-python scripts/download_use_model.py
 python scripts/download_rt1_onnx.py
 python scripts/checksums.py verify
 pytest
@@ -102,8 +102,8 @@ rt-1-onnx/
 |-- comparison/               # TensorFlow-ONNX comparison tools
 |-- data/                     # Downloaded Fractal episodes (ignored by Git)
 |-- docs/                     # Setup, conversion, pipeline, and visualization docs
-|-- models/                   # USE and generated ONNX models (ignored by Git)
-|-- official/                 # Official TensorFlow RT-1 sources and validators
+|-- models/                   # Converted ONNX models (ignored by Git)
+|-- official/                 # Official TensorFlow models and validators
 |-- onnx/                     # ONNX converters, pipeline, and validators
 |-- scripts/                  # Model and episode download tools
 |-- validation_artifacts/     # Intermediate tensors and JSON results
@@ -136,13 +136,11 @@ guidance.
 - [RT-1 paper](https://arxiv.org/abs/2212.06817)
 - [google-research/robotics_transformer](https://github.com/google-research/robotics_transformer)
 - [google-research/tensor2robot](https://github.com/google-research/tensor2robot)
-- [Universal Sentence Encoder Large `/5`](https://tfhub.dev/google/universal-sentence-encoder-large/5)
-- [ONNX conversion of USE Large `/5`](https://huggingface.co/SamLowe/universal-sentence-encoder-large-5-onnx)
+- [Universal Sentence Encoder Large `/5`](https://www.kaggle.com/models/google/universal-sentence-encoder/tensorFlow2/large/2)
 - [Fractal RT-1 dataset](https://www.tensorflow.org/datasets/catalog/fractal20220817_data)
 - [ONNX](https://onnx.ai/)
 - [tf2onnx](https://github.com/onnx/tensorflow-onnx)
 - [ONNX Runtime](https://onnxruntime.ai/)
-- [ONNX Runtime Extensions](https://github.com/microsoft/onnxruntime-extensions)
 - [MuJoCo](https://mujoco.org/)
 
 ## License

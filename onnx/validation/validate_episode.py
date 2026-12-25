@@ -43,10 +43,7 @@ def _parse_args() -> argparse.Namespace:
   parser.add_argument(
       "--use-model",
       type=Path,
-      default=(
-          REPOSITORY_DIR
-          / "models/universal_sentence_encoder_large_onnx/5/model.onnx"
-      ),
+      default=REPOSITORY_DIR / "models/use_large_v5/use_large_v5.onnx",
   )
   return parser.parse_args()
 

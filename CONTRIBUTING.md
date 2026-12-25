@@ -59,17 +59,13 @@ python -m pip install -r requirements.txt
 python -m pip check
 ```
 
-See [`official/README.md`](official/README.md) for WSL setup, preparation of the
-official RT-1 and Tensor2Robot sources, protobuf generation, compatibility
-changes, and the official tokenizer test.
+See [`official/README.md`](official/README.md) for the official RT-1 checkpoint,
+USE Large `/5`, the Tensor2Robot changes, and the setup checks.
 
 ## External Models and Data
 
-Download Universal Sentence Encoder Large `/5`:
-
-```bash
-python scripts/download_use_model.py
-```
+Convert the ONNX models as described in
+[ONNX conversion](docs/onnx_conversion.md).
 
 Download a Fractal episode for validation:
 
@@ -135,6 +131,15 @@ python official/validation/validate_resize.py
 python onnx/validation/validate_resize.py
 python comparison/resize.py
 ```
+
+### Language encoding
+
+```bash
+python comparison/use_tokenizer.py
+python comparison/use_large_v5.py
+```
+
+The word ids must match exactly and the embeddings within `atol=1e-6`.
 
 ### FiLM-EfficientNet
 
@@ -283,7 +288,7 @@ Do not commit the following by default:
 - Python virtual environments
 - `__pycache__` directories and `.pyc` files
 - Official checkpoints
-- The downloaded ONNX USE model
+- The converted ONNX models and the original USE Large `/5`
 - Generated ONNX models
 - Downloaded Fractal episodes
 - Intermediate NumPy tensors and validation outputs

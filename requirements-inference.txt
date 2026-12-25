@@ -1,7 +1,6 @@
 # ONNX-only inference, download, and verification.
 # TensorFlow is not required; see requirements.txt for conversion.
 onnxruntime==1.18.1
-onnxruntime-extensions==0.15.2
 numpy==1.26.4
 Pillow==12.3.0
 huggingface_hub==0.26.2

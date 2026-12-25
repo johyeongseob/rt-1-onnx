@@ -30,3 +30,9 @@ architecture.pptx
 
 # Staged Hugging Face Hub release
 release/hf_staging/
+
+# Local paper copy and study notes
+docs/paper/
+
+# Original TensorFlow USE Large /5 (downloaded)
+official/use_large_v5/

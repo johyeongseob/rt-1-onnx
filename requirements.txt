@@ -20,7 +20,6 @@ protobuf==4.21.12
 tf2onnx==1.17.0
 onnx==1.16.2
 onnxruntime==1.18.1
-onnxruntime-extensions==0.15.2
 
 # Data and image processing
 numpy==1.26.4

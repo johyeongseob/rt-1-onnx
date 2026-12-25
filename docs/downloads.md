@@ -1,38 +1,21 @@
 # Model and Dataset Downloads
 
-This guide downloads the Universal Sentence Encoder model and selected Fractal
-episodes required for RT-1 ONNX inference and validation. Run commands from the
+This guide covers the ONNX models and the selected Fractal episodes required for RT-1 ONNX inference and validation. Run commands from the
 repository root after completing [environment setup](setup.md).
 
-## ONNX Universal Sentence Encoder Large /5
+## ONNX models
 
-RT-1 uses USE Large `/5` to convert natural-language instructions into
-512-dimensional embeddings. The ONNX-only pipeline uses a community conversion
-of the original TensorFlow Hub model; the TensorFlow SavedModel is not required
-for normal ONNX inference.
+The models are not published yet. Until then, create them locally as described
+in [ONNX conversion](onnx_conversion.md). After publication, one command will
+download the four ONNX models, the USE vocabulary, and the Episode 1 test data
+from the Hugging Face Hub and verify their SHA-256 checksums:
 
 ```bash
-python scripts/download_use_model.py
+python scripts/download_rt1_onnx.py
 ```
 
-Output:
-
-```text
-models/universal_sentence_encoder_large_onnx/5/
-|-- model.onnx
-`-- download_metadata.json
-```
-
-The downloader uses the following conversion and verifies its SHA-256 checksum:
-
-- ONNX model: <https://huggingface.co/SamLowe/universal-sentence-encoder-large-5-onnx>
-- Original model: <https://tfhub.dev/google/universal-sentence-encoder-large/5>
-- SHA-256: `d267b0955793f866593e49ba58474fb57f5314cf757ec0945127c521c569b22f`
-
-`RT1ONNXPipeline` registers the ONNX Runtime Extensions tokenizer operator and
-passes instruction strings directly to the model. The model is approximately
-562 MiB and is ignored by Git. See
-[THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) for distribution terms.
+The original TensorFlow models are needed only for conversion and reference
+validation. See [`official/README.md`](../official/README.md).
 
 ## Fractal RT-1 episodes
 
@@ -87,9 +70,13 @@ data is ignored by Git and remains subject to the original dataset terms.
 ## Minimum files for Episode 1 inference
 
 ```text
-models/universal_sentence_encoder_large_onnx/5/model.onnx
+models/film_efficientnet/film_efficientnet.onnx
+models/token_learner/token_learner.onnx
+models/transformer/transformer.onnx
+models/use_large_v5/use_large_v5.onnx
+models/use_large_v5/vocab.txt
 data/fractal_samples/episode_00001/frames/
 data/fractal_samples/episode_00001/metadata.json
 ```
 
-See [ONNX conversion and inference](onnx_conversion.md) for the policy models.
+See [ONNX conversion and inference](onnx_conversion.md) to run them.

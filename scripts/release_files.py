@@ -28,12 +28,10 @@ POLICY_MODELS = {
     "transformer.onnx": "models/transformer/transformer.onnx",
 }
 
-# Pinned USE Large /5 conversion. It is downloaded from its original publisher
-# by scripts/download_use_model.py and is checksummed here, not re-hosted.
+# Instruction encoder converted by onnx/scripts/convert_use_large.py.
 USE_MODEL = {
-    "external/universal_sentence_encoder_large_5/model.onnx": (
-        "models/universal_sentence_encoder_large_onnx/5/model.onnx"
-    ),
+    "use_large_v5.onnx": "models/use_large_v5/use_large_v5.onnx",
+    "vocab.txt": "models/use_large_v5/vocab.txt",
 }
 
 # Real Fractal Episode 1 input and the official TensorFlow reference output.
@@ -53,7 +51,7 @@ TEST_DATA = {
 }
 
 RELEASE_FILES = {**POLICY_MODELS, **USE_MODEL, **TEST_DATA}
-HUB_FILES = {**POLICY_MODELS, **TEST_DATA}
+HUB_FILES = RELEASE_FILES
 
 
 def local_path(release_path: str) -> Path:

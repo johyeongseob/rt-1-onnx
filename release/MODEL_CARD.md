@@ -15,7 +15,8 @@ datasets:
 # RT-1 ONNX
 
 ONNX conversion of Google's official TensorFlow RT-1 (`rt1main` checkpoint),
-split into three policy modules and verified against the official TensorFlow
+split into three policy modules, together with the USE Large `/5` instruction
+encoder, and verified against the official TensorFlow
 policy on a real Fractal RT-1 episode.
 
 - Source code, conversion scripts, and documentation:
@@ -34,16 +35,18 @@ product and is not endorsed by Google.
 | `film_efficientnet.onnx` | Language-conditioned image features | `image` `[N, 300, 300, 3]` float32, `context` `[N, 512]` float32 | `features` `[N, 9, 9, 512]` |
 | `token_learner.onnx` | Eight image tokens per frame | `features` `[N, 9, 9, 512]` | `tokens` `[N, 8, 512]` |
 | `transformer.onnx` | Action logits for a six-frame history | `sequence` `[B, 114, 512]`, `attention_mask` `[114, 114]` | `logits` `[B, 114, 256]` |
+| `use_large_v5.onnx` | Instruction embedding | `token_ids` `[words]` int64 | `embedding` `[1, 512]` |
+| `vocab.txt` | Vocabulary for the USE tokenizer | | |
 | `test_data/episode_00001/` | 66 RGB frames, metadata, and official TensorFlow actions for Fractal Episode 1 | | |
 | `SHA256SUMS` | SHA-256 checksums for every file above | | |
 
-Instructions are encoded with Universal Sentence Encoder Large `/5`. Its ONNX
-conversion is not re-hosted here; download it from
-[SamLowe/universal-sentence-encoder-large-5-onnx](https://huggingface.co/SamLowe/universal-sentence-encoder-large-5-onnx)
-(SHA-256 `d267b0955793f866593e49ba58474fb57f5314cf757ec0945127c521c569b22f`).
+Instructions are encoded with Google's Universal Sentence Encoder Large `/5`.
+`use_large_v5.onnx` contains its neural network; the text processing is
+reimplemented in Python and matches the original model, including words outside
+the vocabulary.
 
-Image preprocessing, the six-frame rolling history, the Transformer attention
-mask, and action decoding are implemented in NumPy in the GitHub repository
+The USE tokenizer, image preprocessing, the six-frame rolling history, the Transformer attention
+mask, and action decoding are implemented in Python and NumPy in the GitHub repository
 (`onnx/rt1_pipeline.py`). The models are not usable on their own without that
 glue code.
 
@@ -53,10 +56,9 @@ glue code.
 git clone https://github.com/johyeongseob/rt-1-onnx
 cd rt-1-onnx
 pip install -r requirements-inference.txt
-python scripts/download_use_model.py
 python scripts/download_rt1_onnx.py
 python scripts/checksums.py verify
-python -m pytest
+pytest
 ```
 
 `pytest` runs every frame of Fractal Episode 1 through the ONNX pipeline and
@@ -73,8 +75,7 @@ compares the result with the official TensorFlow output stored in
 | Continuous-action mismatches | 0 |
 | Maximum absolute action error | `2.38e-07` |
 
-Runtime: ONNX Runtime 1.18.1 (CPU), ONNX Runtime Extensions 0.15.2,
-NumPy 1.26.4. Intermediate outputs were also compared module by module; see
+Runtime: ONNX Runtime 1.18.1 (CPU), NumPy 1.26.4. Intermediate outputs were also compared module by module; see
 `docs/validation.md` in the GitHub repository.
 
 To verify file integrity after downloading:
@@ -99,6 +100,9 @@ sha256sum -c SHA256SUMS --ignore-missing
   [google-research/robotics_transformer](https://github.com/google-research/robotics_transformer)
   under the Apache License 2.0. Conversion does not change the provenance of
   those parameters. See `LICENSE` and `NOTICE`.
+- `use_large_v5.onnx` and `vocab.txt` contain parameters and the vocabulary of
+  Google's [Universal Sentence Encoder Large `/5`](https://www.kaggle.com/models/google/universal-sentence-encoder/tensorFlow2/large/2),
+  converted from the original TensorFlow model under the Apache License 2.0.
 - `test_data/` contains frames, an instruction, and metadata from the
   [Fractal RT-1 dataset](https://www.tensorflow.org/datasets/catalog/fractal20220817_data),
   licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

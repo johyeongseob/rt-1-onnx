@@ -1,8 +1,8 @@
 # ONNX Conversion and Inference
 
 This guide converts the official Google `rt1main` checkpoint into three modular
-ONNX policy models and connects them with ONNX USE Large `/5` for complete
-episode inference.
+ONNX policy models, converts Google's USE Large `/5` to ONNX, and connects them
+for complete episode inference.
 
 ## Prerequisites
 
@@ -10,7 +10,7 @@ episode inference.
 - Dependencies from the root `requirements.txt`
 - Official Robotics Transformer and Tensor2Robot sources
 - Official `rt1main` checkpoint
-- ONNX USE Large `/5`
+- Original TensorFlow USE Large `/5`
 - A downloaded Fractal episode
 
 See [setup](setup.md), [downloads](downloads.md), and
@@ -22,18 +22,19 @@ Expected paths:
 official/robotics_transformer/
 official/tensor2robot/
 official/robotics_transformer/trained_checkpoints/rt1main/
+official/use_large_v5/
 ```
 
 ## Model split
 
 | ONNX model | Purpose |
 | --- | --- |
-| `model.onnx` | Encode an instruction as a 512-dimensional USE embedding |
+| `use_large_v5.onnx` | Turn word ids into a 512-dimensional USE embedding |
 | `film_efficientnet.onnx` | Extract language-conditioned image features |
 | `token_learner.onnx` | Produce eight image tokens per frame |
 | `transformer.onnx` | Predict action logits from the six-frame sequence |
 
-Image preprocessing, rolling history, Transformer sequence and attention-mask
+The USE tokenizer, image preprocessing, rolling history, Transformer sequence and attention-mask
 construction, and action decoding are implemented in NumPy/Python. See
 [pipeline.md](pipeline.md).
 
@@ -56,6 +57,28 @@ models/transformer/transformer.onnx
 The three policy files total approximately 182 MiB. Generated models contain
 converted official weights and are ignored by Git because of their size and the
 original distribution terms.
+
+## Convert USE Large /5
+
+```bash
+python onnx/scripts/convert_use_large.py
+```
+
+```text
+models/use_large_v5/use_large_v5.onnx
+models/use_large_v5/vocab.txt
+```
+
+The conversion needs about 8 GB of memory and writes a model of about 560 MiB.
+The original model processes text with TensorFlow operations that standard ONNX
+does not provide. Only the neural network is converted; `onnx/use_tokenizer.py`
+turns the instruction into word ids using the exported vocabulary. Compare both
+parts with the original model:
+
+```bash
+python comparison/use_tokenizer.py
+python comparison/use_large_v5.py
+```
 
 ## Run an episode with a custom instruction
 

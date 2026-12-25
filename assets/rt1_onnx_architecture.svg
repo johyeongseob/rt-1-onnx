@@ -14,7 +14,7 @@
     </style>
   </defs>
   <rect x="20" y="22" width="14" height="14" rx="4" fill="#4c9be8"/><text class="legend" x="42" y="34">RT-1 policy · ONNX Runtime</text>
-  <rect x="268" y="22" width="14" height="14" rx="4" fill="#a47be8"/><text class="legend" x="290" y="34">Language · ONNX Runtime Extensions</text>
+  <rect x="268" y="22" width="14" height="14" rx="4" fill="#a47be8"/><text class="legend" x="290" y="34">Language · ONNX Runtime</text>
   <rect x="570" y="22" width="14" height="14" rx="4" fill="#45b37a"/><text class="legend" x="592" y="34">NumPy</text>
   <rect x="668" y="22" width="14" height="14" rx="4" fill="#8b949e"/><text class="legend" x="690" y="34">Input / output</text>
   <g><rect class="card" x="20" y="66" width="208" height="108" rx="12" stroke="#8b949e"/><text class="title" x="36" y="100">Instruction</text><text class="sub" x="36" y="125">Natural-language command</text><text class="shape" x="36" y="153">str</text></g>

@@ -2,7 +2,6 @@
 
 Requires the ONNX models and Episode 1 test data. Download them with:
 
-  python scripts/download_use_model.py
   python scripts/download_rt1_onnx.py
 """
 

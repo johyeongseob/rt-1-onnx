@@ -15,7 +15,6 @@ TensorFlow RT-1 policy, convert it to ONNX, and validate numerical equivalence.
 | TF-Agents | 0.18.0 |
 | TensorFlow Datasets | 4.9.4 |
 | ONNX Runtime | 1.18.1 |
-| ONNX Runtime Extensions | 0.15.2 |
 | tf2onnx | 1.17.0 |
 | MuJoCo | 3.11.0 |
 
@@ -99,7 +98,6 @@ entry point.
 ```bash
 python -c "import tensorflow as tf; print(tf.__version__)"
 python -c "import onnxruntime as ort; print(ort.__version__)"
-python -c "import onnxruntime_extensions as ortx; print(ortx.__version__)"
 python -c "import tf2onnx; print(tf2onnx.__version__)"
 python -c "import mujoco; print(mujoco.__version__)"
 ```
@@ -112,11 +110,11 @@ The following paths must exist for conversion and reference validation:
 official/robotics_transformer/
 official/tensor2robot/
 official/robotics_transformer/trained_checkpoints/rt1main/
+official/use_large_v5/
 ```
 
-Follow [`official/README.md`](../official/README.md) for upstream source setup,
-Tensor2Robot protobuf generation, TensorFlow 2.x compatibility patches, and
-official tests. Then follow [downloads.md](downloads.md) and
+Follow [`official/README.md`](../official/README.md) to download the RT-1
+checkpoint and USE Large `/5` and to check the official setup. Then follow [downloads.md](downloads.md) and
 [onnx_conversion.md](onnx_conversion.md).
 
 ## Deactivate the environment

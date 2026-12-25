@@ -8,7 +8,6 @@ import sys
 import numpy as np
 import numpy.typing as npt
 import onnxruntime as ort
-from onnxruntime_extensions import get_library_path
 
 
 ONNX_DIR = Path(__file__).resolve().parent
@@ -16,6 +15,7 @@ sys.path.insert(0, str(ONNX_DIR / "film_efficientnet"))
 
 from action_decoder import decode_action_tokens, extract_action_tokens  # pylint: disable=g-import-not-at-top
 from preprossors import convert_dtype_and_crop_images, resize_images  # pylint: disable=g-import-not-at-top
+from use_tokenizer import UseTokenizer  # pylint: disable=g-import-not-at-top
 
 
 TIME_STEPS = 6
@@ -25,12 +25,9 @@ EMBEDDING_DIM = 512
 TOKENS_PER_STEP = IMAGE_TOKENS + ACTION_TOKENS
 SEQUENCE_LENGTH = TIME_STEPS * TOKENS_PER_STEP
 DEFAULT_USE_MODEL = (
-    ONNX_DIR.parent
-    / "models"
-    / "universal_sentence_encoder_large_onnx"
-    / "5"
-    / "model.onnx"
+    ONNX_DIR.parent / "models" / "use_large_v5" / "use_large_v5.onnx"
 )
+USE_VOCABULARY_NAME = "vocab.txt"
 
 
 def _action_index(position: int) -> int:
@@ -77,14 +74,17 @@ class RT1ONNXPipeline:
     for name, path in model_paths.items():
       if not path.is_file():
         raise FileNotFoundError(f"{name} ONNX model was not found: {path}")
+    vocabulary_path = model_paths["USE Large /5"].with_name(
+        USE_VOCABULARY_NAME
+    )
+    if not vocabulary_path.is_file():
+      raise FileNotFoundError(
+          f"USE Large /5 vocabulary was not found: {vocabulary_path}"
+      )
 
-    providers = ["CPUExecutionProvider"]
-    use_options = ort.SessionOptions()
-    use_options.register_custom_ops_library(get_library_path())
+    self._use_tokenizer = UseTokenizer(vocabulary_path)
     self._use = ort.InferenceSession(
-        str(model_paths["USE Large /5"]),
-        sess_options=use_options,
-        providers=providers,
+        str(model_paths["USE Large /5"]), providers=["CPUExecutionProvider"]
     )
     self._film = self._load_policy_model(model_paths["FiLM-EfficientNet"])
     self._token_learner = self._load_policy_model(model_paths["TokenLearner"])
@@ -108,9 +108,13 @@ class RT1ONNXPipeline:
       raise TypeError(
           "instructions must be a string or a non-empty list of strings."
       )
-    embeddings = self._use.run(
-        ["outputs"], {"inputs": instruction_batch}
-    )[0]
+    embeddings = np.concatenate([
+        self._use.run(
+            ["embedding"],
+            {"token_ids": self._use_tokenizer.encode(instruction)},
+        )[0]
+        for instruction in instruction_batch
+    ])
     if embeddings.shape != (len(instruction_batch), EMBEDDING_DIM):
       raise ValueError(
           "USE output must have shape [B, 512]; "

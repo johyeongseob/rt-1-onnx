@@ -27,15 +27,17 @@ python comparison/resize.py
 
 ## Language embedding
 
-Encode the instruction stored in the episode metadata with ONNX USE Large `/5`
-and compare it with the official `language_embedding.npy` in the Fractal sample.
+Compare the Python tokenizer and the converted ONNX USE Large `/5` with the
+original TensorFlow model for every downloaded episode. The embeddings are also
+compared with the `language_embedding.npy` files stored in the dataset.
 
 ```bash
-python comparison/use_large_v5.py --episode-index 1
+python comparison/use_tokenizer.py
+python comparison/use_large_v5.py
 ```
 
-Small floating-point differences are expected. The outputs match with
-`rtol=1e-5` and `atol=1e-6`.
+The word ids must be identical. Small floating-point differences are expected
+in the embeddings, which match with `atol=1e-6`.
 
 ## FiLM-EfficientNet
 
