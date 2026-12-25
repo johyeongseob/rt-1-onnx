@@ -34,21 +34,23 @@ four ONNX models and produces 11 robot action values. See the
 The official TensorFlow policy and the converted ONNX models were compared on
 100 recorded Fractal episodes: 4,183 frames and 46,013 action tokens.
 
-| Runtime | Device | Precision | Median | p95 | Different tokens (of 46,013) |
-| --- | --- | --- | --- | --- | --- |
-| TensorFlow 2.14.0 (reference) | CPU | FP32 | 562.2 ms | 601.9 ms | – |
-| ONNX Runtime 1.18.1 | CPU | FP32 | 103.8 ms | 139.5 ms | **0** |
-| OpenVINO 2026.4.1 | CPU | FP32 | 29.3 ms | 44.1 ms | **0** |
-| OpenVINO 2026.4.1 | Integrated GPU | FP16 | 14.1 ms | 15.6 ms | 231 (0.50%) |
+| Runtime | Device | Precision | Median (ms) | p95 (ms) | Speedup | Different tokens (of 46,013) |
+| --- | --- | --- | --- | --- | --- | --- |
+| TensorFlow 2.14.0 (reference) | CPU | FP32 | 562.2 | 601.9 | 1.0× | – |
+| ONNX Runtime 1.18.1 | CPU | FP32 | 103.8 | 139.5 | 5.4× | **0** |
+| OpenVINO 2026.4.1 | CPU | FP32 | 29.3 | 44.1 | 19.2× | **0** |
+| OpenVINO 2026.4.1 | Integrated GPU | FP16 | 14.1 | 15.6 | 39.9× | 231 (0.50%) |
 
 - **CPU:** both runtimes reproduce every TensorFlow action token.
 - **Integrated GPU:** 223 frames (5.3%) contain at least one different token.
   Most differ by 1 to 3 of the 256 action bins, but the gripper command changed
   from almost still to fully open in two frames.
 - **Time:** one policy step, from an image in memory to 11 decoded actions. It
-  excludes model loading and instruction encoding. The TensorFlow policy runs
-  its Transformer 11 times per step; the ONNX pipeline runs it once. RT-1
-  controls the robot at 3 Hz, which leaves about 333 ms per step.
+  excludes model loading and instruction encoding. RT-1 controls the robot at
+  3 Hz, which leaves about 333 ms per step.
+- **Speedup:** relative to the TensorFlow median. Part of it comes from the
+  pipeline: the TensorFlow policy runs its Transformer 11 times per step, and
+  the ONNX pipeline runs it once.
 - **System:** Intel Core Ultra X7 358H with Arc B390 graphics, WSL2 Ubuntu
   24.04, AC power.
 
