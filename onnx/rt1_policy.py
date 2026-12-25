@@ -20,9 +20,21 @@ class RT1ONNXPolicy:
     self._history: npt.NDArray[np.float32] | None = None
     self._time_index = 0
 
-  def reset(self, instruction: str) -> None:
-    """Start a new episode with a natural-language instruction."""
-    self._embedding = self._pipeline.encode_instructions(instruction)
+  def reset(
+      self,
+      instruction: str | None = None,
+      *,
+      language_embedding: npt.NDArray[np.float32] | None = None,
+  ) -> None:
+    """Start a new episode with an instruction or its ``[512]`` embedding."""
+    if (instruction is None) == (language_embedding is None):
+      raise ValueError("Pass either an instruction or a language_embedding.")
+    if language_embedding is None:
+      self._embedding = self._pipeline.encode_instructions(instruction)
+    else:
+      self._embedding = np.asarray(
+          language_embedding, dtype=np.float32
+      ).reshape(1, EMBEDDING_DIM)
     self._history = np.zeros(
         (1, TIME_STEPS, IMAGE_TOKENS, EMBEDDING_DIM), dtype=np.float32
     )
