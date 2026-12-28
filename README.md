@@ -30,28 +30,24 @@ recorded images, not the result of its own actions.
 The official TensorFlow policy and the converted ONNX models were compared on
 100 recorded Fractal episodes: 4,183 frames with 11 action tokens each.
 
-| Runtime | Device | Precision | Median (ms) | p95 (ms) | Speedup | Different tokens (of 46,013) |
+| Runtime | Device | Precision | Median (ms) | p95 (ms) | Speedup vs ONNX Runtime | Different tokens (of 46,013) |
 | --- | --- | --- | --- | --- | --- | --- |
-| TensorFlow 2.14.0 (reference) | CPU | FP32 | 562.2 | 601.9 | 1.0× | – |
-| ONNX Runtime 1.18.1 | CPU | FP32 | 103.8 | 139.5 | 5.4× | **0** |
-| OpenVINO 2026.4.1 | CPU | FP32 | 29.3 | 44.1 | 19.2× | **0** |
-| OpenVINO 2026.4.1 | Integrated GPU | FP16 | 14.1 | 15.6 | 39.9× | 231 (0.50%) |
+| TensorFlow 2.14.0 (reference) | CPU | FP32 | 562.2 | 601.9 | – | – |
+| ONNX Runtime 1.32.0 | CPU | FP32 | 86.2 | 124.6 | 1.0× | **0** |
+| OpenVINO 2026.5.1 | CPU | FP32 | 28.6 | 38.8 | **3.0×** | **0** |
+| OpenVINO 2026.5.1 | Integrated GPU | FP32 | 15.0 | 15.9 | **5.7×** | 1 (0.002%) |
 
-- **CPU:** both runtimes reproduce every TensorFlow action token.
-- **Integrated GPU:** 223 frames (5.3%) contain at least one different token.
-  Most differ by 1 to 3 of the 256 action bins, but the gripper command changed
-  from almost still to fully open in two frames.
-- **Speedup:** relative to the TensorFlow median. Part of it comes from the
-  pipeline: the TensorFlow policy runs its Transformer 11 times per step, and
-  the ONNX pipeline runs it once.
+- **Speedup:** the TensorFlow time is not directly comparable, because its policy
+  runs the Transformer 11 times per step and the ONNX pipeline runs it once.
 - **Time:** one policy step, from an image in memory to 11 decoded actions,
-  without model loading and instruction encoding. The 3 Hz control rate leaves
-  about 333 ms per step.
+  without model loading and instruction encoding.
 - **System:** Intel Core Ultra X7 358H with Arc B390 graphics, WSL2 Ubuntu
   24.04, AC power. Measured with
   [`benchmark_runtimes.py`](comparison/benchmark_runtimes.py).
 
 ## Quick start
+
+Python 3.11 or newer is required.
 
 ```bash
 git clone https://github.com/johyeongseob/rt-1-onnx.git
@@ -101,15 +97,8 @@ print(actions["world_vector"], actions["gripper_closedness_action"])
 ```
 
 To use OpenVINO, replace `RT1ONNXPipeline` with `RT1OpenVINOPipeline` from
-`openvino_pipeline`. It runs on the CPU by default; pass `device="GPU"` and
-`precision="f16"` for an Intel integrated GPU.
-
-## Inference pipeline
-
-Four ONNX models connect the instruction and camera images to 11 robot action
-values. See the [pipeline documentation](docs/pipeline.md) for every step.
-
-![RT-1 ONNX inference architecture](assets/rt1_onnx_architecture.svg)
+`openvino_pipeline`. It runs on the CPU by default; pass `device="GPU"` for an
+Intel integrated GPU.
 
 ## Documentation
 

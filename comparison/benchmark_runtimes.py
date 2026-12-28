@@ -162,6 +162,7 @@ def main() -> None:
       ))
       steps.append({
           "frame_index": index,
+          "ms": round(durations[-1], 2),
           "action_tokens": np.asarray(tokens).tolist(),
           "actions": {k: np.asarray(v).tolist() for k, v in actions.items()},
       })

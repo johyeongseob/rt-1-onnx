@@ -71,7 +71,7 @@ The pipeline applies the official RT-1 preprocessing order:
 1. dtype conversion
 2. crop according to the official preprocessing rule
 3. resize to `300 x 300`
-4. contiguous `float32` conversion for ONNX Runtime
+4. contiguous `float32` conversion for the ONNX models
 
 ```text
 [B, T, H, W, 3] -> [B x T, 300, 300, 3]
@@ -212,11 +212,15 @@ The following stages can be compared independently with TensorFlow outputs:
 - action tokens and continuous actions
 
 See [`../comparison/README.md`](../comparison/README.md) for commands, tolerances,
-and the complete 66-frame end-to-end result.
+and the 66-frame Episode 1 result, and [validation.md](validation.md) for all 100
+episodes.
 
 ## Current limitations
 
-- The four ONNX models use ONNX Runtime `CPUExecutionProvider`.
+- `RT1ONNXPipeline` runs all four models with ONNX Runtime on the CPU.
+  `RT1OpenVINOPipeline` runs the three policy models with OpenVINO on an Intel
+  CPU or integrated GPU; USE Large `/5` stays on ONNX Runtime. Other devices have
+  not been tested.
 - RT-1 outputs end-effector and mobile-base actions, not individual arm-joint
   values.
 - The MuJoCo view is a kinematic replay with computed joint angles, without

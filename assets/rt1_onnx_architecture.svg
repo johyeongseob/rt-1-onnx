@@ -5,27 +5,29 @@
     <marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="#8b949e"/></marker>
     <style>
       text { font-family: "Segoe UI", -apple-system, "Helvetica Neue", Arial, sans-serif; }
-      .card { fill: #1c2430; stroke-width: 2; }
-      .title { font-size: 18px; font-weight: 600; fill: #f0f3f6; }
-      .sub { font-size: 14px; fill: #b4bdc8; }
-      .shape { font-size: 14px; font-family: Consolas, Menlo, "DejaVu Sans Mono", monospace; fill: #dbe2ea; }
-      .legend { font-size: 14px; fill: #7d8590; }
+      .card { fill: none; stroke-width: 2; }
+      .onnx { fill: #1d4f86; stroke: #6cb2f5; }
+      .onnx-file { font-size: 14px; font-family: Consolas, Menlo, "DejaVu Sans Mono", monospace; fill: #cfe5fb; }
+      .title { font-size: 18px; font-weight: 600; fill: #737c86; }
+      .sub { font-size: 14px; fill: #737c86; }
+      .shape { font-size: 14px; font-family: Consolas, Menlo, "DejaVu Sans Mono", monospace; fill: #737c86; }
+      .onnx ~ .title, .onnx ~ .shape { fill: #ffffff; }
+      .legend { font-size: 14px; fill: #737c86; }
       .arrow { fill: none; stroke: #8b949e; stroke-width: 2.5; marker-end: url(#head); }
     </style>
   </defs>
-  <rect x="20" y="22" width="14" height="14" rx="4" fill="#4c9be8"/><text class="legend" x="42" y="34">RT-1 policy · ONNX Runtime</text>
-  <rect x="268" y="22" width="14" height="14" rx="4" fill="#a47be8"/><text class="legend" x="290" y="34">Language · ONNX Runtime</text>
-  <rect x="570" y="22" width="14" height="14" rx="4" fill="#45b37a"/><text class="legend" x="592" y="34">NumPy</text>
-  <rect x="668" y="22" width="14" height="14" rx="4" fill="#8b949e"/><text class="legend" x="690" y="34">Input / output</text>
+  <rect x="20" y="22" width="14" height="14" rx="4" fill="#1d4f86" stroke="#6cb2f5" stroke-width="2"/><text class="legend" x="42" y="34">ONNX model</text>
+  <rect x="150" y="22" width="14" height="14" rx="4" fill="#45b37a"/><text class="legend" x="172" y="34">NumPy</text>
+  <rect x="248" y="22" width="14" height="14" rx="4" fill="#8b949e"/><text class="legend" x="270" y="34">Input / output</text>
   <g><rect class="card" x="20" y="66" width="208" height="108" rx="12" stroke="#8b949e"/><text class="title" x="36" y="100">Instruction</text><text class="sub" x="36" y="125">Natural-language command</text><text class="shape" x="36" y="153">str</text></g>
-  <g><rect class="card" x="268" y="66" width="208" height="108" rx="12" stroke="#a47be8"/><text class="title" x="284" y="100">USE Large /5</text><text class="sub" x="284" y="125">Sentence encoder</text><text class="shape" x="284" y="153">[1, 512]</text></g>
+  <g><rect class="card onnx" x="268" y="66" width="208" height="108" rx="12"/><text class="title" x="284" y="100">USE Large /5</text><text class="onnx-file" x="284" y="125">use_large_v5.onnx</text><text class="shape" x="284" y="153">[1, 512]</text></g>
   <g><rect class="card" x="20" y="222" width="208" height="108" rx="12" stroke="#8b949e"/><text class="title" x="36" y="256">Camera frame</text><text class="sub" x="36" y="281">One RGB image per step</text><text class="shape" x="36" y="309">uint8 [H, W, 3]</text></g>
   <g><rect class="card" x="268" y="222" width="208" height="108" rx="12" stroke="#45b37a"/><text class="title" x="284" y="256">Preprocessing</text><text class="sub" x="284" y="281">Scale to 0–1, resize</text><text class="shape" x="284" y="309">[1, 300, 300, 3]</text></g>
-  <g><rect class="card" x="516" y="222" width="208" height="108" rx="12" stroke="#4c9be8"/><text class="title" x="532" y="256">FiLM-EfficientNet</text><text class="sub" x="532" y="281">Image + language features</text><text class="shape" x="532" y="309">[1, 9, 9, 512]</text></g>
-  <g><rect class="card" x="764" y="222" width="208" height="108" rx="12" stroke="#4c9be8"/><text class="title" x="780" y="256">TokenLearner</text><text class="sub" x="780" y="281">8 tokens per frame</text><text class="shape" x="780" y="309">[1, 8, 512]</text></g>
+  <g><rect class="card onnx" x="516" y="222" width="208" height="108" rx="12"/><text class="title" x="532" y="256">FiLM-EfficientNet</text><text class="onnx-file" x="532" y="281">film_efficientnet.onnx</text><text class="shape" x="532" y="309">[1, 9, 9, 512]</text></g>
+  <g><rect class="card onnx" x="764" y="222" width="208" height="108" rx="12"/><text class="title" x="780" y="256">TokenLearner</text><text class="onnx-file" x="780" y="281">token_learner.onnx</text><text class="shape" x="780" y="309">[1, 8, 512]</text></g>
   <g><rect class="card" x="1012" y="222" width="208" height="108" rx="12" stroke="#45b37a"/><text class="title" x="1028" y="256">6-frame history</text><text class="sub" x="1028" y="281">Rolling window</text><text class="shape" x="1028" y="309">[1, 6, 8, 512]</text></g>
   <g><rect class="card" x="1012" y="378" width="208" height="108" rx="12" stroke="#45b37a"/><text class="title" x="1028" y="412">Build sequence</text><text class="sub" x="1028" y="437">8 image + 11 zero slots</text><text class="shape" x="1028" y="465">[1, 114, 512]</text></g>
-  <g><rect class="card" x="764" y="378" width="208" height="108" rx="12" stroke="#4c9be8"/><text class="title" x="780" y="412">Transformer</text><text class="sub" x="780" y="437">Scores for 256 bins</text><text class="shape" x="780" y="465">[1, 114, 256]</text></g>
+  <g><rect class="card onnx" x="764" y="378" width="208" height="108" rx="12"/><text class="title" x="780" y="412">Transformer</text><text class="onnx-file" x="780" y="437">transformer.onnx</text><text class="shape" x="780" y="465">[1, 114, 256]</text></g>
   <g><rect class="card" x="516" y="378" width="208" height="108" rx="12" stroke="#45b37a"/><text class="title" x="532" y="412">Token selection</text><text class="sub" x="532" y="437">Argmax at current step</text><text class="shape" x="532" y="465">int64 [1, 11]</text></g>
   <g><rect class="card" x="268" y="378" width="208" height="108" rx="12" stroke="#45b37a"/><text class="title" x="284" y="412">Action decoder</text><text class="sub" x="284" y="437">Bins to robot values</text><text class="shape" x="284" y="465">float32</text></g>
   <g><rect class="card" x="20" y="378" width="208" height="108" rx="12" stroke="#8b949e"/><text class="title" x="36" y="412">Robot action</text><text class="sub" x="36" y="437">11 values per step</text><text class="shape" x="36" y="465">≈ 3 Hz control</text></g>

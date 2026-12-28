@@ -3,6 +3,23 @@
 This guide describes the reference environment used to execute the official
 TensorFlow RT-1 policy, convert it to ONNX, and validate numerical equivalence.
 
+## Inference only
+
+Running the converted models needs neither TensorFlow nor the environment below.
+Use Python 3.11 or newer in a separate virtual environment; Ubuntu 24.04 provides
+Python 3.12:
+
+```bash
+sudo apt install -y python3.12-venv
+python3.12 -m venv ~/venvs/rt1-inference
+source ~/venvs/rt1-inference/bin/activate
+python -m pip install -r requirements-inference.txt
+```
+
+Do not install both requirements files in one environment: they pin different
+ONNX Runtime versions. The rest of this guide covers conversion and reference
+validation.
+
 ## Validated environment
 
 | Component | Version |
@@ -18,7 +35,7 @@ TensorFlow RT-1 policy, convert it to ONNX, and validate numerical equivalence.
 | tf2onnx | 1.17.0 |
 | MuJoCo | 3.11.0 |
 
-All Python dependencies are pinned in [`requirements.txt`](../requirements.txt).
+The Python dependencies of this environment are pinned in [`requirements.txt`](../requirements.txt).
 
 ## Recommended layout
 
@@ -88,8 +105,8 @@ python -m pip install -r requirements.txt
 python -m pip check
 ```
 
-The root requirements file covers TensorFlow, ONNX conversion and inference,
-and MuJoCo visualization. Requirements files inside the vendored upstream
+`requirements.txt` covers TensorFlow, ONNX conversion and its checks, and MuJoCo
+visualization. Requirements files inside the vendored upstream
 directories are retained for reference and are not the project installation
 entry point.
 

@@ -57,6 +57,8 @@ glue code.
 
 ## Quick start
 
+Python 3.11 or newer is required.
+
 ```bash
 git clone https://github.com/johyeongseob/rt-1-onnx
 cd rt-1-onnx
@@ -75,21 +77,22 @@ compares the result with the official TensorFlow output stored in
 The official TensorFlow policy and these ONNX models were compared on 100
 recorded Fractal episodes: 4,183 frames and 46,013 action tokens.
 
-| Runtime | Device | Precision | Median (ms) | p95 (ms) | Speedup | Different tokens (of 46,013) |
+| Runtime | Device | Precision | Median (ms) | p95 (ms) | Speedup vs ONNX Runtime | Different tokens (of 46,013) |
 | --- | --- | --- | --- | --- | --- | --- |
-| TensorFlow 2.14.0 (reference) | CPU | FP32 | 562.2 | 601.9 | 1.0× | – |
-| ONNX Runtime 1.18.1 | CPU | FP32 | 103.8 | 139.5 | 5.4× | **0** |
-| OpenVINO 2026.4.1 | CPU | FP32 | 29.3 | 44.1 | 19.2× | **0** |
-| OpenVINO 2026.4.1 | Integrated GPU | FP16 | 14.1 | 15.6 | 39.9× | 231 (0.50%) |
+| TensorFlow 2.14.0 (reference) | CPU | FP32 | 562.2 | 601.9 | – | – |
+| ONNX Runtime 1.32.0 | CPU | FP32 | 86.2 | 124.6 | 1.0× | **0** |
+| OpenVINO 2026.5.1 | CPU | FP32 | 28.6 | 38.8 | **3.0×** | **0** |
+| OpenVINO 2026.5.1 | Integrated GPU | FP32 | 15.0 | 15.9 | **5.7×** | 1 (0.002%) |
 
-On the integrated GPU, 223 frames (5.3%) contain at least one different token,
-and the gripper command changed from almost still to fully open in two frames.
+On the integrated GPU, one token differs, by 2 of the 256 action bins. FP16 is
+not recommended: it changes 231 tokens. See the
+[validation results](https://github.com/johyeongseob/rt-1-onnx/blob/main/docs/validation.md).
 
 Times cover one policy step without model loading or instruction encoding,
 measured on an Intel Core Ultra X7 358H with Arc B390 graphics. Speedup is
-relative to the TensorFlow median. Part of it comes from the pipeline: the
-TensorFlow policy runs its Transformer 11 times per step, and the ONNX pipeline
-runs it once.
+relative to the ONNX Runtime median, because both runtimes execute the same ONNX
+models. The TensorFlow time is not directly comparable: its policy runs the
+Transformer 11 times per step, and the ONNX pipeline runs it once.
 
 To verify file integrity after downloading:
 

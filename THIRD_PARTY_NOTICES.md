@@ -131,16 +131,17 @@ conversion and validation environment.
 | protobuf | 4.21.12 | Protocol Buffer runtime | <https://github.com/protocolbuffers/protobuf> | BSD-3-Clause |
 | tf2onnx | 1.17.0 | TensorFlow-to-ONNX conversion | <https://github.com/onnx/tensorflow-onnx> | Apache-2.0 |
 | ONNX | 1.16.2 | Open model representation | <https://github.com/onnx/onnx> | Apache-2.0 |
-| ONNX Runtime | 1.18.1 | ONNX inference runtime | <https://github.com/microsoft/onnxruntime> | MIT |
+| ONNX Runtime | 1.18.1 | Conversion checks | <https://github.com/microsoft/onnxruntime> | MIT |
 | NumPy | 1.26.4 | Tensor and numerical processing | <https://github.com/numpy/numpy> | BSD-3-Clause |
 | Pillow | 12.3.0 | Image and GIF processing | <https://github.com/python-pillow/Pillow> | MIT-CMU |
 | MuJoCo | 3.11.0 | Action visualization | <https://github.com/google-deepmind/mujoco> | Apache-2.0 |
 
-`requirements-inference.txt` additionally pins:
+`requirements-inference.txt` pins the same NumPy and Pillow versions and:
 
 | Component | Version | Purpose | Upstream project | License |
 | --- | --- | --- | --- | --- |
-| OpenVINO | 2026.4.1 | ONNX inference on Intel CPUs and GPUs | <https://github.com/openvinotoolkit/openvino> | Apache-2.0 |
+| ONNX Runtime | 1.32.0 | ONNX inference runtime | <https://github.com/microsoft/onnxruntime> | MIT |
+| OpenVINO | 2026.5.1 | ONNX inference on Intel CPUs and GPUs | <https://github.com/openvinotoolkit/openvino> | Apache-2.0 |
 | huggingface_hub | 0.26.2 | Model and test data download | <https://github.com/huggingface/huggingface_hub> | Apache-2.0 |
 | pytest | 8.3.3 | Automated tests | <https://github.com/pytest-dev/pytest> | MIT |
 

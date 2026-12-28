@@ -27,15 +27,16 @@ cp -r ~/mujoco_menagerie/google_robot models/mujoco_menagerie/
 ## 2. Prepare an episode
 
 Download the episode and its recorded robot state, then run the policy with the
-runtimes to compare. TensorFlow and OpenVINO are optional:
+runtimes to compare. TensorFlow and OpenVINO are optional. Run the last two
+commands in the [inference environment](setup.md#inference-only) and all others
+in this guide in the TensorFlow environment:
 
 ```bash
 python scripts/download_sample_episode.py --episode-index 3
 python scripts/download_robot_state.py --episode-index 3
 python comparison/benchmark_runtimes.py --runtime tensorflow --episodes 3
 python comparison/benchmark_runtimes.py --runtime onnxruntime --episodes 3
-python comparison/benchmark_runtimes.py --runtime openvino --device GPU \
-  --precision f16 --episodes 3
+python comparison/benchmark_runtimes.py --runtime openvino --episodes 3
 ```
 
 ## 3. Replay on the Google robot
@@ -48,9 +49,9 @@ MUJOCO_GL=egl python visualization/mujoco/replay_google_robot.py \
   --policy validation_artifacts/runtimes/tensorflow/episode_00003.json \
     "TensorFlow" "CPU, 562 ms" \
   --policy validation_artifacts/runtimes/onnxruntime/episode_00003.json \
-    "ONNX Runtime" "CPU, 104 ms" \
-  --policy validation_artifacts/runtimes/openvino_gpu_f16/episode_00003.json \
-    "OpenVINO" "iGPU, 14 ms" \
+    "ONNX Runtime" "CPU, 86 ms" \
+  --policy validation_artifacts/runtimes/openvino_cpu_f32/episode_00003.json \
+    "OpenVINO" "CPU, 29 ms" \
   --output assets/google_robot_demo.gif
 ```
 

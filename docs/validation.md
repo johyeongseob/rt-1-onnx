@@ -13,27 +13,42 @@ robot actions.
   history
 - **Transformer:** input sequence, causal attention mask, and logits
 - **Action:** 11 action tokens and decoded continuous actions
-- **End-to-end:** action tokens and continuous actions for every frame of a real
-  Fractal episode
+- **End-to-end:** action tokens and continuous actions for every frame of 100
+  recorded Fractal episodes
 
 ## End-to-end result
 
-Both pipelines processed all 66 frames of Fractal Episode 1 with the instruction
-`close middle drawer`.
+Every runtime processed Fractal Episodes 1 to 100: 4,183 frames with 11 action
+tokens each, 46,013 tokens in total. The language embeddings stored in the
+dataset were used, and the results were compared with the official TensorFlow
+policy.
 
-```text
-Frames compared: 66
-Token mismatch frames: []
-Action mismatches: []
-Maximum absolute action error: 2.384185791015625e-07
-Match: True
-```
+| Runtime | Device | Precision | Different tokens | Maximum absolute action error |
+| --- | --- | --- | --- | --- |
+| ONNX Runtime 1.32.0 | CPU | FP32 | 0 | 2.4e-07 |
+| OpenVINO 2026.5.1 | CPU | FP32 | 0 | 2.4e-07 |
+| OpenVINO 2026.5.1 | Integrated GPU | FP32 | 1 | 0.025 |
+| OpenVINO 2026.5.1 | Integrated GPU | FP16 | 231 | 0.996 |
 
-The result shows that the ONNX-only pipeline produces effectively identical
-actions to the official reference across the recorded episode. It does not
-validate physical robot safety or task success.
+On the CPU, both runtimes select the same action token as TensorFlow every time.
+On the integrated GPU, changing only the precision from FP16 to FP32 reduces the
+different tokens from 231 to 1, so FP16 causes nearly all of them. The remaining
+one is 2 bins of arm pitch, about 1.4°, in frame 6 of Episode 10.
+
+The automated tests repeat the ONNX Runtime comparison for the 66 frames of
+Episode 1, starting from the instruction text. The results do not validate
+physical robot safety or task success.
 
 ## Running the validation
+
+Compare one runtime with the stored TensorFlow output. The episodes and their
+TensorFlow references must exist locally:
+
+```bash
+python comparison/benchmark_runtimes.py --runtime openvino --episodes 1 3
+```
+
+Add `--device GPU` for an Intel integrated GPU and `--precision f16` for FP16.
 
 See [`../comparison/README.md`](../comparison/README.md) for module-level
 commands, expected tensor shapes, tolerances, and artifact paths.
