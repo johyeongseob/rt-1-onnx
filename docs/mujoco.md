@@ -27,9 +27,9 @@ cp -r ~/mujoco_menagerie/google_robot models/mujoco_menagerie/
 ## 2. Prepare an episode
 
 Download the episode and its recorded robot state, then run the policy with the
-runtimes to compare. TensorFlow and OpenVINO are optional. Run the last two
+runtimes to compare. TensorFlow and OpenVINO are optional. Run the last three
 commands in the [inference environment](setup.md#inference-only) and all others
-in this guide in the TensorFlow environment:
+in this guide in the TensorFlow environment. The last one needs an Intel GPU:
 
 ```bash
 python scripts/download_sample_episode.py --episode-index 3
@@ -37,6 +37,8 @@ python scripts/download_robot_state.py --episode-index 3
 python comparison/benchmark_runtimes.py --runtime tensorflow --episodes 3
 python comparison/benchmark_runtimes.py --runtime onnxruntime --episodes 3
 python comparison/benchmark_runtimes.py --runtime openvino --episodes 3
+python comparison/benchmark_runtimes.py --runtime openvino --device GPU \
+  --episodes 3
 ```
 
 ## 3. Replay on the Google robot
@@ -52,12 +54,15 @@ MUJOCO_GL=egl python visualization/mujoco/replay_google_robot.py \
     "ONNX Runtime" "CPU, 86 ms" \
   --policy validation_artifacts/runtimes/openvino_cpu_f32/episode_00003.json \
     "OpenVINO" "CPU, 29 ms" \
+  --policy validation_artifacts/runtimes/openvino_gpu_f32/episode_00003.json \
+    "OpenVINO" "iGPU, 15 ms" \
   --output assets/google_robot_demo.gif
 ```
 
-The first two columns show the camera images and the recorded robot motion. Each
-`--policy` adds a column and takes a result file and two caption lines. The
-times in the captions come from the results table in the
+The two left columns show the camera images and the recorded robot motion, with
+the whole robot below. Each `--policy` adds a tile on the right and takes a
+result file and two caption lines. The times in the captions come from the
+results table in the
 [README](../README.md#results). Without `--policy`, the script uses the official
 TensorFlow result `official.json`.
 

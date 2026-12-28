@@ -20,9 +20,10 @@ Fractal RT-1 episodes.
 
 ![Episode 3 camera images, recorded motion, and RT-1 motion from TensorFlow, ONNX Runtime, and OpenVINO](https://raw.githubusercontent.com/johyeongseob/rt-1-onnx/main/assets/google_robot_demo.gif)
 
-Episode 3, `move coke can near water bottle`. The first two columns are recorded
-data. The other three are RT-1 predictions, labeled with the median time per
-policy step. This is a kinematic replay without objects or contacts.
+Episode 3, `move coke can near water bottle`. The two left columns are
+recorded data. The four tiles on the right are RT-1 predictions, labeled with
+the median time per policy step. This is a kinematic replay without objects or
+contacts.
 
 - Source code, conversion scripts, and documentation:
   <https://github.com/johyeongseob/rt-1-onnx>

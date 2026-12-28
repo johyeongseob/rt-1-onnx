@@ -2,8 +2,9 @@
 
 The first replay follows the recorded end-effector poses. The others start from
 the same pose and integrate the RT-1 actions predicted by one or more runtimes.
-All are converted to joint angles with inverse kinematics and rendered next to
-the camera image.
+All are converted to joint angles with inverse kinematics and rendered from the
+head camera next to the camera image. A side view shows the whole robot for the
+recorded motion only.
 
 RT-1 actions are commands, and the real robot covers only part of each command
 before the next one arrives. The response ratio is fitted on the recorded
@@ -45,7 +46,7 @@ CAMERA_TILT = 0.785
 GIF_COLORS = 255  # Index 255 marks unchanged pixels.
 GIF_TOLERANCE = 12  # Smaller color changes (0-255) are not stored.
 CAMERA_FOVY = 62.0
-TILE_WIDTH, TILE_HEIGHT, CAPTION_HEIGHT = 256, 205, 50
+TILE_WIDTH, TILE_HEIGHT, CAPTION_HEIGHT = 320, 256, 52
 TITLE_COLOR, DETAIL_COLOR, BACKGROUND = "white", (150, 200, 255), (20, 22, 28)
 
 
@@ -60,7 +61,7 @@ def _parse_args() -> argparse.Namespace:
       nargs=3,
       metavar=("JSON", "TITLE", "DETAIL"),
       help=(
-          "Policy output and its two caption lines. Repeat it to add columns. "
+          "Policy output and its two caption lines. Repeat it to add tiles. "
           "Defaults to the TensorFlow official.json."
       ),
   )
@@ -194,8 +195,11 @@ def _solve_ik(model, data, site_id, qpos_ids, dof_ids, limits, position,
   return np.linalg.norm(error[:3]), np.linalg.norm(error[3:])
 
 
-def _render_replay(model, renderer, path, substeps):
-  """Return per-display-frame head and side views and the worst IK error."""
+def _render_replay(model, renderer, path, substeps, side_view=False):
+  """Return the views of each display frame and the worst IK error.
+
+  The head view comes first, followed by the side view if requested.
+  """
   positions, quaternions, closedness = path
   data = mujoco.MjData(model)
   joint = lambda name: model.joint(name)  # pylint: disable=g-long-lambda
@@ -208,6 +212,7 @@ def _render_replay(model, renderer, path, substeps):
   side = mujoco.MjvCamera()
   side.lookat[:] = [0.35, 0.0, 0.80]
   side.distance, side.azimuth, side.elevation = 2.3, 125.0, -18.0
+  cameras = ("head", side) if side_view else ("head",)
   frames, worst = [], np.zeros(2)
   for index in range(len(positions)):
     following = min(index + 1, len(positions) - 1)
@@ -231,7 +236,7 @@ def _render_replay(model, renderer, path, substeps):
       )
       mujoco.mj_forward(model, data)
       views = []
-      for camera in ("head", side):
+      for camera in cameras:
         renderer.update_scene(data, camera=camera)
         views.append(Image.fromarray(renderer.render().copy()))
       frames.append(views)
@@ -319,34 +324,44 @@ def main() -> None:
   model = _build_model(args.robot_dir)
   with mujoco.Renderer(model, TILE_HEIGHT, TILE_WIDTH) as renderer:
     replays = [
-        _render_replay(model, renderer, path, args.substeps)
-        for path in (recorded_path, *policy_paths)
+        _render_replay(
+            model, renderer, path, args.substeps, side_view=index == 0
+        )
+        for index, path in enumerate((recorded_path, *policy_paths))
     ]
 
-  title_font = ImageFont.load_default(size=19)
-  detail_font = ImageFont.load_default(size=16)
-  captions = [
-      ("Camera", "Recorded, 3 Hz"),
-      ("Recorded motion", "Dataset, 3 Hz"),
-      *((title, detail) for _, title, detail in policies),
+  title_font = ImageFont.load_default(size=21)
+  detail_font = ImageFont.load_default(size=17)
+  row_height = CAPTION_HEIGHT + TILE_HEIGHT
+  # Recorded data fills the first two columns and the policies fill the rest,
+  # row by row. Each tile has a column, a row, and two caption lines.
+  policy_columns = (len(policies) + 1) // 2
+  camera_tile = (0, 0, "Camera", "Recorded, 3 Hz")
+  replay_tiles = [
+      (1, 0, "Recorded motion", "Dataset, 3 Hz"),
+      (1, 1, "Google robot", "Recorded motion"),
+      *(
+          (2 + index % policy_columns, index // policy_columns, title, detail)
+          for index, (_, title, detail) in enumerate(policies)
+      ),
   ]
   gif_frames = []
   for index in range(len(replays[0][0])):
     canvas = Image.new(
         "RGB",
-        (TILE_WIDTH * len(captions), CAPTION_HEIGHT + TILE_HEIGHT * 2),
+        (TILE_WIDTH * (2 + policy_columns), row_height * 2),
         BACKGROUND,
     )
     draw = ImageDraw.Draw(canvas)
     source = index // args.substeps
     camera = Image.open(episode_dir / recorded[source]["frame"]).convert("RGB")
     canvas.paste(camera.resize((TILE_WIDTH, TILE_HEIGHT)), (0, CAPTION_HEIGHT))
-    for column, (title, detail) in enumerate(captions):
-      left = column * TILE_WIDTH + 8
-      draw.text((left, 3), title, TITLE_COLOR, title_font)
-      draw.text((left, 27), detail, DETAIL_COLOR, detail_font)
+    for column, row, title, detail in (camera_tile, *replay_tiles):
+      left, top = column * TILE_WIDTH + 8, row * row_height
+      draw.text((left, top + 3), title, TITLE_COLOR, title_font)
+      draw.text((left, top + 28), detail, DETAIL_COLOR, detail_font)
     draw.multiline_text(
-        (8, CAPTION_HEIGHT + TILE_HEIGHT + 12),
+        (8, row_height + 12),
         "\n".join((
             *textwrap.wrap(metadata["instruction"], width=26),
             "",
@@ -357,11 +372,11 @@ def main() -> None:
         )),
         TITLE_COLOR, detail_font,
     )
-    for column, (frames, _) in enumerate(replays, start=1):
-      for row, view in enumerate(frames[index]):
-        canvas.paste(
-            view, (column * TILE_WIDTH, row * TILE_HEIGHT + CAPTION_HEIGHT)
-        )
+    views = [view for frames, _ in replays for view in frames[index]]
+    for (column, row, _, _), view in zip(replay_tiles, views):
+      canvas.paste(
+          view, (column * TILE_WIDTH, row * row_height + CAPTION_HEIGHT)
+      )
     gif_frames.append(canvas)
   output.parent.mkdir(parents=True, exist_ok=True)
   _save_gif(gif_frames, output, args.fps)

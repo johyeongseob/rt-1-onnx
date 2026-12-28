@@ -12,9 +12,10 @@ camera images into robot actions without TensorFlow, on ONNX Runtime or OpenVINO
 
 ![Episode 3 camera images, recorded motion, and RT-1 motion from TensorFlow, ONNX Runtime, and OpenVINO](assets/google_robot_demo.gif)
 
-Episode 3, `move coke can near water bottle`. The first two columns are recorded
-data. The other three are RT-1 predictions, labeled with the median time to
-compute one action. All columns play at the robot's 3 Hz control rate.
+Episode 3, `move coke can near water bottle`. The two left columns are
+recorded data. The four tiles on the right are RT-1 predictions, labeled with
+the median time to compute one action. All tiles play at the robot's 3 Hz
+control rate.
 
 This is a kinematic replay without objects or contacts. The policy sees the
 recorded images, not the result of its own actions.
