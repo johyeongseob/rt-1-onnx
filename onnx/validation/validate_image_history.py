@@ -1,4 +1,4 @@
-# Copyright 2026 rt-1-lab contributors
+# Copyright 2026 rt-1-onnx contributors
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -28,7 +28,7 @@ ONNX_DIR = Path(__file__).resolve().parents[1]
 REPOSITORY_DIR = ONNX_DIR.parent
 sys.path.insert(0, str(ONNX_DIR / "film_efficientnet"))
 
-from preprossors import convert_dtype_and_crop_images, resize_images  # pylint: disable=g-import-not-at-top
+from preprocessors import convert_dtype_and_crop_images, resize_images  # pylint: disable=g-import-not-at-top
 
 
 DEFAULT_FILM_MODEL = (

@@ -25,7 +25,7 @@ validation.
 | Component | Version |
 | --- | --- |
 | Host OS | Windows with WSL2 |
-| Linux distribution | Ubuntu 22.04 |
+| Linux distribution | Ubuntu 22.04 (conversion), Ubuntu 24.04 (100-episode validation) |
 | Python | 3.10 |
 | TensorFlow | 2.14.0 |
 | TensorFlow Probability | 0.22.1 |
@@ -140,7 +140,9 @@ checkpoint and USE Large `/5` and to check the official setup. Then follow [down
 deactivate
 ```
 
-Ubuntu 24.04 and native Windows may support parts of the project, but the
-reference conversion and validation environment is Ubuntu 22.04 with Python
-3.10. Record package versions, execution providers, and numerical tolerances
+The steps above use Ubuntu 22.04, where the RT-1 policy models were converted.
+The 100-episode validation ran on Ubuntu 24.04 with the same Python package
+versions. Ubuntu 24.04 does not package Python 3.10, so it was installed with
+[uv](https://docs.astral.sh/uv/). Native Windows may support parts of the
+project. Record package versions, execution providers, and numerical tolerances
 when testing other environments.

@@ -14,7 +14,7 @@ ONNX_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(ONNX_DIR / "film_efficientnet"))
 
 from action_decoder import decode_action_tokens, extract_action_tokens  # pylint: disable=g-import-not-at-top
-from preprossors import convert_dtype_and_crop_images, resize_images  # pylint: disable=g-import-not-at-top
+from preprocessors import convert_dtype_and_crop_images, resize_images  # pylint: disable=g-import-not-at-top
 from use_tokenizer import UseTokenizer  # pylint: disable=g-import-not-at-top
 
 

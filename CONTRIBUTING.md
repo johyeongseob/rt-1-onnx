@@ -35,7 +35,7 @@ The conversion and equivalence results currently documented by this project
 were produced with:
 
 - Windows with WSL2
-- Ubuntu 22.04
+- Ubuntu 22.04 for conversion and Ubuntu 24.04 for the 100-episode validation
 - Python 3.10
 - TensorFlow 2.14.0
 - ONNX Runtime 1.18.1

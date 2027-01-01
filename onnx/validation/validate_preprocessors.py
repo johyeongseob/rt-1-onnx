@@ -1,4 +1,4 @@
-# Copyright 2026 rt-1-lab contributors
+# Copyright 2026 rt-1-onnx contributors
 #
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -27,7 +27,7 @@ ONNX_DIR = Path(__file__).resolve().parents[1]
 REPOSITORY_DIR = ONNX_DIR.parent
 sys.path.insert(0, str(ONNX_DIR))
 
-from film_efficientnet import preprossors  # pylint: disable=g-import-not-at-top
+from film_efficientnet import preprocessors  # pylint: disable=g-import-not-at-top
 
 
 def _parse_args() -> argparse.Namespace:
@@ -79,7 +79,7 @@ def main() -> None:
   with Image.open(frame_path) as image_file:
     image = np.asarray(image_file.convert("RGB"), dtype=np.uint8)
   image_batch = image[np.newaxis, ...]
-  output = preprossors.convert_dtype_and_crop_images(image_batch)
+  output = preprocessors.convert_dtype_and_crop_images(image_batch)
 
   artifact_dir = args.output_dir / episode_name / "preprocessors"
   artifact_dir.mkdir(parents=True, exist_ok=True)
